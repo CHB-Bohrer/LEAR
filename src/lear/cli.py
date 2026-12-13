@@ -164,6 +164,8 @@ def main(argv=None):
     s.set_defaults(fn=cmd_evaluate)
 
     a = ap.parse_args(argv)
+    import warnings
+    warnings.filterwarnings("ignore", category=RuntimeWarning)   # numpy all-NaN slices from missing loci
     a.fn(a)
 
 

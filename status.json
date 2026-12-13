@@ -1,0 +1,30 @@
+{
+  "title": "LEAR: localization error reduction",
+  "tagline": "Reduces the localization error in chromatin tracing data, using the uncertainty of every localization.",
+  "stage": "Version 1.0",
+  "kind": "Research software",
+  "as_of": "2026-12-13",
+  "about": [
+    "In chromatin tracing every locus position is off by a localization error about as large as the distances being studied. Across many traces, the error of one locus inflates the variance of its distance to every other locus by the same amount; LEAR finds the per-trace corrections that remove exactly that excess variance, and so removes part of the error itself.",
+    "LEAR is now a Python package with a command line, per-localization uncertainties, several solvers compared against ground truth, and GPU support through PyTorch."
+  ],
+  "links": [
+    { "label": "Open the tutorial", "href": "/tutorials.html#lear", "primary": true },
+    { "label": "Code and instructions", "href": "https://github.com/CHB-Bohrer/LEAR#readme" }
+  ],
+  "facts": [
+    { "value": "80 → 61 nm", "label": "mean localization error on the example data (σ = 100 nm)" },
+    { "value": "0.135 → 0.024", "label": "contact-map error on the example data" },
+    { "value": "3.5 s", "label": "for 1390 traces x 42 loci on a laptop CPU (the original script took about an hour)" },
+    { "value": "CPU + GPU", "label": "CUDA or Apple GPUs through PyTorch" }
+  ],
+  "works": [
+    "Reproduces the original 2023 script on its example data.",
+    "Uses each localization's own uncertainty; estimates sigma from the data when unknown.",
+    "Recovers known 3-D structures and contact maps from simulated data with uneven errors and missing spots."
+  ],
+  "limits": [
+    "GPU timings not yet measured on a GPU machine.",
+    "Not yet tested on a real 3-D data set with fitter-reported per-spot precisions."
+  ]
+}
