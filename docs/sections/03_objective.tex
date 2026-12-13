@@ -1,0 +1,46 @@
+\section{The LEAR objective}\label{sec:objective}
+% Code: src/lear/moments.py   Checks: original_equivalence, solver_benchmark
+
+Work in one dimension (dimensions are corrected independently). For a target
+locus $a$ and a partner $j$ let $d_{n,aj}=x_{n,a}-x_{n,j}$ be the measured
+displacement and $\mathcal N_{aj}$ the $c_{aj}$ traces in which both loci were
+localized. With errors independent of the structure,
+\begin{equation}
+\operatorname{Var}_{n\in\mathcal N_{aj}}[d_{aj}] = V^{\rm true}_{aj} + \overline{\sigma_a^2} + \overline{\sigma_j^2},
+\end{equation}
+where bars average the per-localization error variances over $\mathcal N_{aj}$.
+The target's error adds the same $e_{n,a}$ to all of its displacements, so if
+it were removed every variance would drop to
+\begin{equation}
+\mu_{aj} = \operatorname{Var}[d_{aj}] - \overline{\sigma_a^2}.
+\end{equation}
+LEAR asks for the corrections $\delta_{n,a}$ that make the corrected variances
+match these targets for all partners $j$ within $w$ loci of $a$ (default
+$w=25$, the original \texttt{loci\_to\_include}):
+\begin{equation}
+\ell_a(\delta) = -\sum_{0<|j-a|\le w} \frac{\left(\operatorname{Var}_n[d_{n,aj}+\delta_{n,a}]-\mu_{aj}\right)^2}{2\tau^2_{aj}} .
+\label{eq:objective}
+\end{equation}
+$\tau_{aj}$ is how uncertain $\mu_{aj}$ is because the target's noise is
+random. For a fixed displacement set and noise $e_n\sim N(0,\sigma^2_{n,a})$,
+\begin{equation}
+\tau^2_{aj} = \frac{4\sum_n (d_{n,aj}-\bar d_{aj})^2\sigma^2_{n,a} + 2\sum_n \sigma^4_{n,a}}{c_{aj}^2}.
+\end{equation}
+
+\why{The original script estimated $\tau$ by adding 500 noise draws and taking
+the spread of the variances. The closed form is the same quantity (a unit test
+checks agreement with 4000 draws to within 8\%), is exact for per-localization
+$\sigma$, and costs nothing.}
+
+\why{Only near partners are used because the variance of a far displacement is
+dominated by the structure, so its target carries little information about the
+error while still adding noise to the objective.}
+
+A sanity check from the same algebra: if $\operatorname{Var}[d_{aj}] <
+\overline{\sigma_a^2}+\overline{\sigma_j^2}$ for more than 5\% of pairs, the
+stated $\sigma$ is too large and \texttt{lear} warns (the original script printed
+the same warning).
+
+The objective has $N$ unknowns per target but only about $2w$ terms, so it has
+many maximizers. Which one a solver returns depends on where it starts and how
+it moves (\S\ref{sec:solvers}); all LEAR solvers start from $\delta=0$.

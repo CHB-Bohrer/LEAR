@@ -1,0 +1,36 @@
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\setlist{nosep}
+\setlength{\parskip}{4pt}
+
+% Status flags used by generated/*.tex
+\newcommand{\pass}{\textcolor{green!50!black}{\textbf{PASS}}}
+\newcommand{\fail}{\textcolor{red!70!black}{\textbf{FAIL}}}
+\providecommand{\DocCommit}{??}
+\providecommand{\DocDate}{\today}
+
+% A boxed "why" note: use wherever a design choice needs its reason on the page.
+\newcommand{\why}[1]{\par\noindent\fcolorbox{gray!40}{gray!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Why:} #1}}\par}
+
+% Decision record: \decision{ID}{date}{title}{what was decided}{why}{alternatives rejected}
+\newcommand{\decision}[6]{%
+  \subsection*{#1\quad #3 \hfill{\small\normalfont #2}}
+  \textbf{Decision.} #4\par
+  \textbf{Reason.} #5\par
+  \textbf{Rejected.} #6\par}
+
+% ---- Research variant ----
+% Status of a research question: open | supported | refuted | mixed | parked
+\newcommand{\qstatus}[1]{\textsc{\textbf{#1}}}
+% \question{ID}{question}{status}{current best answer, one or two sentences}
+\newcommand{\question}[4]{%
+  \subsection{#1: #2}\label{q:#1}
+  \noindent\textbf{Status:} \qstatus{#3}\quad \textbf{Current answer:} #4\par}
+% \nextstep[auto]{...}: obvious follow-up the assistant may just do.
+% \nextstep[ask]{...}:  needs the PI's decision first (direction, cost, or judgment).
+\newcommand{\nextstep}[2][ask]{\par\noindent\fcolorbox{blue!30}{blue!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Next (#1):} #2}}\par}

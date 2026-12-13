@@ -1,0 +1,37 @@
+\section{Overview}\label{sec:overview}
+% Code: src/lear/correct.py, src/lear/cli.py
+
+In multiplexed DNA-FISH chromatin tracing each trace $n=1,\dots,N$ (one allele
+in one cell) gives positions $x_{n,a}$ for loci $a=1,\dots,L$ along a genomic
+region. Each coordinate is off by a localization error $e_{n,a}$ with standard
+deviation $\sigma_{n,a}$, typically 30--150\,nm, which is as large as the
+distances of interest. LEAR estimates a correction $\delta_{n,a}$ for every
+localization so that $x_{n,a}+\delta_{n,a}$ is closer to the truth.
+
+The package exposes one call, \texttt{lear.correct(traces, sigma, method)},
+and a command line (\texttt{lear correct}, \texttt{lear estimate-sigma},
+\texttt{lear simulate}, \texttt{lear evaluate}, \texttt{lear example},
+\texttt{lear info}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lp{0.68\linewidth}}
+\toprule
+Module & Role \\
+\midrule
+\texttt{data.py} & \texttt{Traces} container, loaders/savers for the original folder layout and long tables (\S\ref{sec:data}). \\
+\texttt{moments.py} & The distance-variance targets and their uncertainty (\S\ref{sec:objective}). \\
+\texttt{solvers/} & greedy (original), sign, Adam, L-BFGS, joint, Gaussian empirical Bayes (\S\ref{sec:solvers}). \\
+\texttt{backend.py} & CPU/GPU selection for the PyTorch solvers (\S\ref{sec:gpu}). \\
+\texttt{uncertainty.py} & Per-localization $\sigma$: from photons, or estimated from the data (\S\ref{sec:uncertainty}). \\
+\texttt{simulate.py}, \texttt{metrics.py} & Ground-truth simulations and error metrics (\S\ref{sec:recovery}). \\
+\texttt{correct.py}, \texttt{cli.py} & The entry points. \\
+\bottomrule
+\end{tabular}
+\caption{Package layout (\texttt{src/lear/}).}
+\end{table}
+
+\why{The original method was a single script that had to be edited and run
+per locus on a cluster. Making it a package with one entry point lets the same
+code serve scripts, the command line, notebooks and the tutorial, and lets each
+part be tested against a known answer.}

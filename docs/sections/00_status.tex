@@ -1,0 +1,18 @@
+% One-glance status table. Add a row per check; the values fill themselves in.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llll}
+\toprule
+Check & Result & Commit & Date \\
+\midrule
+Reproduces the original script (\S\ref{sec:data-validation}) & \OriginalEquivalenceStatus & \texttt{\OriginalEquivalenceCommit} & \OriginalEquivalenceDate \\
+Solver benchmark (\S\ref{sec:solver-validation}) & \SolverBenchmarkStatus & \texttt{\SolverBenchmarkCommit} & \SolverBenchmarkDate \\
+Per-localization uncertainty (\S\ref{sec:unc-validation}) & \PerLocalizationUncertaintyStatus & \texttt{\PerLocalizationUncertaintyCommit} & \PerLocalizationUncertaintyDate \\
+Sigma misspecification and estimation (\S\ref{sec:sigma-validation}) & \SigmaRobustnessStatus & \texttt{\SigmaRobustnessCommit} & \SigmaRobustnessDate \\
+Ground-truth recovery, 3-D (\S\ref{sec:recovery-validation}) & \GroundTruthRecoveryStatus & \texttt{\GroundTruthRecoveryCommit} & \GroundTruthRecoveryDate \\
+Run time, CPU and GPU (\S\ref{sec:gpu}) & \GpuScalingStatus & \texttt{\GpuScalingCommit} & \GpuScalingDate \\
+\bottomrule
+\end{tabular}
+\caption{Validation status at the documented commit. All checks except the GPU
+timing run on every push (GitHub Actions); the GPU check runs on the GPU machine.}
+\end{table}

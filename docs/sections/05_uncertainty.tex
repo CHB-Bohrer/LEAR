@@ -1,0 +1,64 @@
+\section{Per-localization uncertainty}\label{sec:uncertainty}
+% Code: src/lear/uncertainty.py, src/lear/moments.py, src/lear/solvers/**   Checks: per_localization_uncertainty, sigma_robustness
+
+Spots differ in brightness and background, so each localization has its own
+error $\sigma_{n,a}$. \texttt{lear} uses it in three places:
+\begin{enumerate}
+\item the variance targets subtract the \emph{average error variance of the
+traces actually in each pair}, $\overline{\sigma^2_a}$ (\S\ref{sec:objective});
+\item $\tau_{aj}$ uses each localization's $\sigma^2_{n,a}$;
+\item the search moves each correction in units of its own $\sigma_{n,a}$
+(greedy steps $\sigma_{n,a}/40$; gradient solvers optimize
+$z=\delta/\sigma$). A localization twice as uncertain moves twice as far, which
+on the path from zero acts like a prior $\delta_{n,a}\sim N(0,\sigma^2_{n,a})$.
+GEB uses $\sigma_{n,a}$ directly as the noise covariance.
+\end{enumerate}
+
+\paragraph{Where $\sigma$ comes from.} Best is the fitter's own precision per
+spot. \texttt{sigma\_from\_photons} gives the Mortensen et al.\ precision of a
+Gaussian fit from photons and background~\cite{mortensen2010}. Without either,
+\texttt{estimate\_sigma} extrapolates the variogram
+$\gamma(s)=\tfrac12\operatorname{Var}[x_{a+s}-x_a]$ linearly to $s=0$:
+$\hat\sigma^2=2\gamma(1)-\gamma(2)$. That is exact for a locally linear true
+variogram and errs high when it bends down (real chromatin), and the user guide
+already recommends erring high.
+
+\subsection{Validation: uneven errors}\label{sec:unc-validation}
+New errors with log-normal spread $s$ around $\sigma=\PerLocalizationUncertaintySigma$\,nm
+are added to the example's true structures. At $s=0.6$ sign descent reduces the
+error by \PerLocalizationUncertaintySignPerSix\% when told each spot's $\sigma$,
+versus \PerLocalizationUncertaintySignMeanSix\% when told only the average; GEB
+by \PerLocalizationUncertaintyGebPerSix\% versus
+\PerLocalizationUncertaintyGebMeanSix\% (Fig.~\ref{fig:unc}).
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/per_localization_uncertainty.pdf}{\includegraphics[width=0.85\linewidth]{per_localization_uncertainty}}{\fbox{figure not yet generated}}
+\caption{\textbf{Left:} error reduction versus spread, with per-localization
+or average $\sigma$; at $s=0.9$ the gain is \PerLocalizationUncertaintySignGainNine{}
+points (sign) and \PerLocalizationUncertaintyGebGainNine{} (GEB). Pass needs a
+gain of at least \PerLocalizationUncertaintyMinGain{} points for every $s\ge0.3$.
+\textbf{Right:} error before and after, binned by each localization's own
+$\sigma$: the noisiest spots gain most. Result: \PerLocalizationUncertaintyStatus.}
+\label{fig:unc}
+\end{figure}
+
+\subsection{Validation: wrong or unknown $\sigma$}\label{sec:sigma-validation}
+With $\sigma$ 30\% too low or too high, sign descent still reduces the error by
+\SigmaRobustnessRedLow\% and \SigmaRobustnessRedHigh\% (\SigmaRobustnessRedTrue\%
+with the right value) and the contact-map error stays well below the raw
+\SigmaRobustnessConRaw. From the example data alone, \texttt{estimate\_sigma}
+gives \SigmaRobustnessEstExample\,nm (95\% CI \SigmaRobustnessEstLo--\SigmaRobustnessEstHi;
+true 100). On 3-D simulations with $\sigma=30$--150\,nm the largest error is
+\SigmaRobustnessMaxSimErr\% (\SigmaRobustnessMaxSimErrNm\,nm, at the smallest
+$\sigma$, where the true neighbour step is larger than the error); tolerance
+\SigmaRobustnessTolEst\% or \SigmaRobustnessTolEstNm\,nm. Result: \SigmaRobustnessStatus.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/sigma_robustness.pdf}{\includegraphics[width=\linewidth]{sigma_robustness}}{\fbox{figure not yet generated}}
+\caption{\textbf{Left, middle:} error reduction and contact-map error versus the
+ratio of the $\sigma$ used to the true one. \textbf{Right:} estimated versus
+true $\sigma$. Result: \SigmaRobustnessStatus.}
+\label{fig:sigma}
+\end{figure}

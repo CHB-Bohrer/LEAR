@@ -1,0 +1,87 @@
+\section{Solvers}\label{sec:solvers}
+% Code: src/lear/solvers/**, src/lear/backend.py   Checks: original_equivalence, solver_benchmark, gpu_scaling
+
+\subsection{Greedy random search (the original)}\label{sec:greedy}
+Pick a random trace, move its correction by $\pm\sigma/40$, keep the move if
+$\ell_a$ increases, and stop after $10N$ failed tries in a row. \texttt{lear}
+runs this for every target simultaneously (one proposal per target per
+iteration) and updates the sums $\sum d$ and $\sum d^2$ of each pair
+incrementally, so a proposal costs $O(L)$ instead of $O(NL)$.
+
+\subsection{Sign descent (default)}
+Every correction moves at once by $\eta\,\sigma_{n,a}\operatorname{sign}(\partial\ell/\partial\delta_{n,a})$;
+when the objective gets worse the step is undone and $\eta$ halved, until
+$\eta<\eta_0/64$ ($\eta_0=0.025$). This is the parallel, deterministic analogue
+of the original fixed-size moves~\cite{bernstein2018}. One iteration is a few
+tensor reductions over an $N\times L\times 2w$ array, which is what GPUs do best.
+
+\subsection{Adam, L-BFGS and joint}
+Adam~\cite{kingma2015} and L-BFGS minimize the same objective with adaptive or
+quasi-Newton steps. The joint variant corrects all loci together: the
+displacement becomes $d_{aj}+\delta_a-\delta_j$ and is matched to the
+\emph{true} variance $\operatorname{Var}-\overline{\sigma_a^2}-\overline{\sigma_j^2}$.
+
+\subsection{Gaussian empirical Bayes (GEB)}
+A different idea: model each trace's true positions as multivariate normal
+over loci, $x_n=c_n\mathbf 1+y_n+e_n$, $y_n\sim N(\mu,C)$,
+$e_n\sim N(0,S_n)$, $S_n=\operatorname{diag}(\sigma^2_{n,\cdot})$, with a flat
+prior on the trace offset $c_n$. $C$ is estimated from the data: the variogram
+$\gamma_{ij}=\tfrac12(\operatorname{Var}[d_{ij}]-\overline{\sigma_i^2}-\overline{\sigma_j^2})$,
+double-centered, $C=-P\gamma P$ with $P=I-\mathbf 1\mathbf 1^\top/L$. The
+corrected positions are the posterior mean
+$\hat y_n=\mu+C_{\cdot o}(C_{oo}+S_{n,oo})^{-1}(x_{n,o}-\mu_o-\bar c_n)$ over the
+localized loci $o$, computed as one batched linear solve. It also returns the
+posterior standard deviation of every corrected coordinate and can impute
+missing loci.
+
+\why{GEB minimizes the mean squared error when its Gaussian model holds, and
+needs no iterations. But a posterior mean shrinks: corrected distances spread
+less than the true ones, which biases contact frequencies. The LEAR objective
+matches the spread by construction. Both are offered; the benchmark decides
+which to use for which question.}
+
+\subsection{Validation: which optimizer?}\label{sec:solver-validation}
+On the example data (Fig.~\ref{fig:bench}) sign descent reaches
+\SolverBenchmarkSignMae\,nm (\SolverBenchmarkSignRed\% reduction) with
+contact-map error \SolverBenchmarkSignContact{} in \SolverBenchmarkSignSec\,s on
+the \SolverBenchmarkDevice; the original script reached
+\SolverBenchmarkOriginalMae\,nm and \SolverBenchmarkOriginalContact{} in about
+an hour. Adam (\SolverBenchmarkAdamMae\,nm) and joint
+(\SolverBenchmarkJointMae\,nm) are close; L-BFGS converges to a different
+maximizer with a worse contact map (\SolverBenchmarkLbfgsContact). GEB has the
+lowest localization error (\SolverBenchmarkGebMae\,nm) but distances spread to
+only \SolverBenchmarkGebVar{} of the truth and its contact map is worse
+(\SolverBenchmarkGebContact). Result: \SolverBenchmarkStatus.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/solver_benchmark.pdf}{\includegraphics[width=\linewidth]{solver_benchmark}}{\fbox{figure not yet generated}}
+\caption{All solvers on the example data ($\sigma=100$\,nm). Pass requires the
+default (\SolverBenchmarkDefault) to match the original within
+\SolverBenchmarkTolMae\,nm and \SolverBenchmarkTolContact{} contact error and to
+be at least \SolverBenchmarkMinSpeedup$\times$ faster. Result: \SolverBenchmarkStatus.}
+\label{fig:bench}
+\end{figure}
+
+\why{Sign descent is the default because it is at least as accurate as the
+original on every metric, deterministic, and parallel (GPU). Its small,
+equal-size steps from zero mimic the implicit regularization of the original
+search, which is why it lands on a better-behaved maximizer than L-BFGS.}
+
+\subsection{GPU}\label{sec:gpu}
+The PyTorch solvers run on CUDA, Apple MPS or CPU (\texttt{device="auto"}
+picks in that order); float32 on GPUs, float64 on CPU. All inputs are
+differences between loci, never raw stage coordinates, so float32 is ample.
+Large data sets are processed in chunks of target loci to bound memory. On this
+machine (\GpuScalingDevice) the largest test, $\GpuScalingBigN$ traces $\times$
+$\GpuScalingBigL$ loci, took \GpuScalingBigCpu\,s on the CPU; GPU time:
+\GpuScalingBigGpu{} (GPU seen: \GpuScalingHasGpu). Run
+\texttt{python validation/run.py gpu\_scaling} on a GPU machine to fill this in.
+Result: \GpuScalingStatus.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/gpu_scaling.pdf}{\includegraphics[width=0.5\linewidth]{gpu_scaling}}{\fbox{figure not yet generated}}
+\caption{Run time versus data size.}
+\label{fig:gpu}
+\end{figure}

@@ -1,0 +1,61 @@
+# docmap.yaml — the single map between code, document sections, and validation checks.
+# When a file matching `code` changes, the listed `section` is stale and the listed
+# `checks` must be re-run. Nothing else gets touched. Keep globs specific.
+
+title: "LEAR: Localization Error Reduction for Multi-Loci Microscopy: Internal Design and Validation"
+author: "Christopher H. Bohrer"
+
+ignore: ["tutorials/**", "book/**", "STATUS.md", "DECISIONS.md", "*.md", ".github/**", "tools/**", "validation/run.py",
+         "validation/checks/_common.py", "CLAUDE.md", ".gitignore", "**/__init__.py", "*/__init__.py", "legacy/**",
+         "tests/**", "pyproject.toml", "local_paths.example.yaml", "docs/**", "docmap.yaml", "User_Guide_and_Example_Data.zip"]
+
+modules:
+  - id: overview
+    section: docs/sections/01_overview.tex
+    code: ["src/lear/correct.py", "src/lear/cli.py"]
+    checks: []
+
+  - id: data
+    section: docs/sections/02_data.tex
+    code: ["src/lear/data.py", "src/lear/examples/**"]
+    checks: [original_equivalence]
+
+  - id: objective
+    section: docs/sections/03_objective.tex
+    code: ["src/lear/moments.py"]
+    checks: [original_equivalence, solver_benchmark]
+
+  - id: solvers
+    section: docs/sections/04_solvers.tex
+    code: ["src/lear/solvers/**", "src/lear/backend.py"]
+    checks: [original_equivalence, solver_benchmark, gpu_scaling]
+
+  - id: uncertainty
+    section: docs/sections/05_uncertainty.tex
+    code: ["src/lear/uncertainty.py", "src/lear/moments.py", "src/lear/solvers/**"]
+    checks: [per_localization_uncertainty, sigma_robustness]
+
+  - id: recovery
+    section: docs/sections/06_recovery.tex
+    code: ["src/lear/simulate.py", "src/lear/metrics.py", "src/lear/solvers/**"]
+    checks: [ground_truth_recovery]
+
+checks:
+  original_equivalence:
+    script: validation/checks/original_equivalence.py
+    ci: true
+  solver_benchmark:
+    script: validation/checks/solver_benchmark.py
+    ci: true
+  per_localization_uncertainty:
+    script: validation/checks/per_localization_uncertainty.py
+    ci: true
+  sigma_robustness:
+    script: validation/checks/sigma_robustness.py
+    ci: true
+  ground_truth_recovery:
+    script: validation/checks/ground_truth_recovery.py
+    ci: true
+  gpu_scaling:
+    script: validation/checks/gpu_scaling.py
+    ci: false       # needs the GPU machine: run there, commit docs/generated + docs/figures

@@ -1,0 +1,167 @@
+{
+  "original_equivalence": {
+    "passed": true,
+    "summary": "MAE 61.36 vs original 61.26 nm; contact error 0.0244 vs 0.0244; 21 s",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "method": "greedy",
+      "seed": 0,
+      "sigma": 100
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "solver_benchmark": {
+    "passed": true,
+    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 20.2s; sign: 60.8 nm / 0.024 / 3.5s; adam: 61.9 nm / 0.026 / 11.6s; lbfgs: 62.0 nm / 0.034 / 11.6s; joint: 62.1 nm / 0.026 / 12.8s; geb: 58.7 nm / 0.043 / 0.4s",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "methods": [
+        "greedy",
+        "sign",
+        "adam",
+        "lbfgs",
+        "joint",
+        "geb"
+      ],
+      "sigma": 100,
+      "device": "cpu"
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "per_localization_uncertainty": {
+    "passed": true,
+    "summary": "sign: gain 0.0, 2.4, 10.4, 28.8 pts | geb: gain 0.0, 3.7, 12.6, 25.4 pts",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "spreads": [
+        0.0,
+        0.3,
+        0.6,
+        0.9
+      ],
+      "sigma": 100.0,
+      "seeds": [
+        100,
+        101,
+        102,
+        103
+      ]
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "sigma_robustness": {
+    "passed": true,
+    "summary": "estimate on example 100.9 nm (true 100); max sim error 10.8% (3.3 nm); reduction at 0.7x 13.6%, 1.3x 19.0%",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "factors": [
+        0.6,
+        0.7,
+        0.85,
+        1.0,
+        1.15,
+        1.3,
+        1.4
+      ],
+      "sim_sigmas": [
+        30,
+        60,
+        100,
+        150
+      ]
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "ground_truth_recovery": {
+    "passed": true,
+    "summary": "MAE raw 63.3 -> sign 37.6 / geb 31.0 nm; contact err 0.282 -> 0.041 / 0.082; spread 1.029; GEB z sd 1.070",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "n_traces": 1500,
+      "n_loci": 40,
+      "sigma": 80.0,
+      "spread": 0.5,
+      "seed": 11,
+      "domains": [
+        [
+          5,
+          18
+        ],
+        [
+          22,
+          36
+        ]
+      ]
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "gpu_scaling": {
+    "passed": true,
+    "summary": "500x40: cpu 0.8s; 2000x40: cpu 4.3s; 5000x60: cpu 43.9s; 10000x100: cpu 212.1s",
+    "commit": "f377b16",
+    "date": "2026-12-13",
+    "params": {
+      "sizes": [
+        [
+          500,
+          40
+        ],
+        [
+          2000,
+          40
+        ],
+        [
+          5000,
+          60
+        ],
+        [
+          10000,
+          100
+        ]
+      ],
+      "device": "cpu"
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  }
+}

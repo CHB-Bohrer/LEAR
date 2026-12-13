@@ -1,0 +1,41 @@
+\section{Data}\label{sec:data}
+% Code: src/lear/data.py   Check: original_equivalence
+
+\paragraph{Layout.} \texttt{Traces} holds \texttt{positions} of shape
+$(N, L, D)$ in nm with NaN for missing localizations, \texttt{sigma} of the
+same shape (one error standard deviation per coordinate), trace ids and
+dimension names. \texttt{load\_npy\_folder} reads the original layout (one
+folder per dimension, \texttt{1.npy}\dots\texttt{N.npy}, each a vector over
+loci) and ignores the original script's outputs in the same folder;
+\texttt{load\_table} reads long tables (one row per localization: trace, locus,
+\texttt{x}, \texttt{y}, \texttt{z}, optional \texttt{sigma\_x}\dots).
+$\sigma$ can be a scalar, per dimension, per locus, per localization, or a full
+array (\texttt{broadcast\_sigma}).
+
+\paragraph{Example data.} The user-guide example ships inside the package
+(\texttt{lear.load\_example()}): \(1390\) real traces of 42 loci at 5\,kb
+resolution~\cite{huang2021} taken as ground truth, with Gaussian error of
+$\sigma=100$\,nm added along $x$, together with the corrections the original
+script produced. Locus 25 has no localizations and is left unchanged; loci with
+fewer than 20 localizations are skipped by default.
+
+\subsection{Validation: same answer as the original script}\label{sec:data-validation}
+Running the vectorized original search (\S\ref{sec:greedy}) on the example
+gives a mean absolute error of \OriginalEquivalenceNewMae\,nm against
+\OriginalEquivalenceOrigMae\,nm for the original script (raw:
+\OriginalEquivalenceRawMae\,nm) and a contact-map error of
+\OriginalEquivalenceNewContact{} against \OriginalEquivalenceOrigContact{}
+(raw \OriginalEquivalenceRawContact), in \OriginalEquivalenceSeconds\,s instead
+of about an hour (Fig.~\ref{fig:orig}).
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/original_equivalence.pdf}{\includegraphics[width=\linewidth]{original_equivalence}}{\fbox{figure not yet generated}}
+\caption{\textbf{Left:} distribution of $|$error$|$ before and after.
+\textbf{Middle:} per-localization corrections of the original script versus
+\texttt{lear} (correlation \OriginalEquivalenceCorr; they differ only through
+the random search path). \textbf{Right:} contact frequencies ($|\Delta x|<150$\,nm).
+Tolerances: MAE within \OriginalEquivalenceTolMae\,nm and contact error within
+\OriginalEquivalenceTolContact{} of the original. Result: \OriginalEquivalenceStatus.}
+\label{fig:orig}
+\end{figure}
