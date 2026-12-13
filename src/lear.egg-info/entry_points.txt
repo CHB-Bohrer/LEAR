@@ -1,0 +1,2 @@
+[console_scripts]
+lear = lear.cli:main

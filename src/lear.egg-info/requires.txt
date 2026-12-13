@@ -1,0 +1,11 @@
+numpy>=1.22
+pandas>=1.4
+matplotlib>=3.5
+
+[dev]
+pytest
+pyyaml
+torch>=2.0
+
+[gpu]
+torch>=2.0

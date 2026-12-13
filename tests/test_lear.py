@@ -1,0 +1,138 @@
+import warnings
+
+import numpy as np
+import pytest
+
+import lear
+from lear.backend import torch_available
+from lear.moments import loglik, pair_stats
+
+warnings.filterwarnings("ignore", category=RuntimeWarning)
+
+
+@pytest.fixture(scope="module")
+def small():
+    return lear.simulate(n_traces=300, n_loci=16, n_dims=2, sigma=80, sigma_spread=0.4, detection=0.85, seed=4)
+
+
+def test_broadcast_sigma_shapes():
+    p = np.zeros((5, 4, 3)); p[0, 0, :] = np.nan
+    assert lear.broadcast_sigma(50, p).shape == (5, 4, 3)
+    s = lear.broadcast_sigma([10, 20, 30], p)
+    assert s[1, 1, 2] == 30 and np.isnan(s[0, 0, 0])
+    s = lear.broadcast_sigma(np.arange(1, 5), p)
+    assert s[2, 3, 0] == 4
+    with pytest.raises(ValueError):
+        lear.broadcast_sigma(np.ones((2, 2)), p)
+
+
+def test_npy_folder_roundtrip(tmp_path, small):
+    obs, _ = small
+    folders = [tmp_path / "X", tmp_path / "Y"]
+    lear.save_npy_folder(obs, folders)
+    np.save(tmp_path / "X" / "dataNoise_store0_100.npy", np.zeros(3))   # ignored like the original outputs
+    back = lear.load_npy_folder(folders)
+    np.testing.assert_allclose(back.positions, obs.positions, equal_nan=True)
+    assert list(back.trace_ids) == list(obs.trace_ids)
+
+
+def test_table_roundtrip(tmp_path, small):
+    obs, _ = small
+    path = tmp_path / "t.csv"
+    lear.to_table(obs, path)
+    back = lear.load_table(path)
+    np.testing.assert_allclose(back.positions, obs.positions, equal_nan=True)
+    np.testing.assert_allclose(back.sigma, obs.sigma, equal_nan=True)
+
+
+def test_tau_matches_monte_carlo():
+    """The analytic spread of the variance target equals the original script's 500-draw estimate."""
+    rng = np.random.default_rng(0)
+    n = 400
+    X = np.column_stack([rng.normal(0, 150, n), rng.normal(0, 150, n)])
+    S2 = np.full_like(X, 100.0 ** 2)
+    st = pair_stats(X, S2, window=1, min_pairs=1)
+    d = X[:, 0] - X[:, 1]
+    draws = [np.var(d + rng.normal(0, 100, n)) - 100 ** 2 for _ in range(4000)]
+    assert np.sqrt(st.tau2[0, 1]) == pytest.approx(np.std(draws), rel=0.08)
+
+
+def test_greedy_improves_loglik_and_error(small):
+    obs, truth = small
+    r = lear.correct(obs, method="greedy")
+    raw = lear.localization_error(obs, truth)["mae"]
+    assert lear.localization_error(r.corrected, truth)["mae"] < 0.9 * raw
+    X = obs.positions[:, :, 0]
+    st = pair_stats(X, obs.sigma[:, :, 0] ** 2)
+    assert np.all(loglik(st, r.delta[:, :, 0]) >= loglik(st, np.zeros_like(X)) - 1e-9)
+
+
+@pytest.mark.skipif(not torch_available(), reason="needs torch")
+@pytest.mark.parametrize("method", ["sign", "adam", "joint"])
+def test_gradient_methods_reduce_error(small, method):
+    obs, truth = small
+    r = lear.correct(obs, method=method, device="cpu")
+    e = lear.evaluate(r.corrected, truth, obs)
+    assert e["mae_reduction_pct"] > 10
+    assert 0.85 < e["variance_ratio"] < 1.15
+
+
+def test_geb_reduces_error_and_reports_uncertainty(small):
+    obs, truth = small
+    r = lear.correct(obs, method="geb")
+    e = lear.evaluate(r.corrected, truth, obs)
+    assert e["mae_reduction_pct"] > 20
+    ok = obs.observed
+    assert np.all(r.sigma_after[ok] < obs.sigma[ok] + 1e-6)
+    # posterior sigma is calibrated: z-scores have unit spread
+    z = (r.corrected.positions - truth.positions) / r.sigma_after
+    assert np.nanstd(z) == pytest.approx(1.0, abs=0.15)
+
+
+def test_geb_impute_fills_missing(small):
+    obs, truth = small
+    r = lear.correct(obs, method="geb", impute=True)
+    miss = ~obs.observed
+    assert np.isfinite(r.corrected.positions[miss]).all()
+    err = np.abs(r.corrected.positions[miss] - lear.simulate(n_traces=300, n_loci=16, n_dims=2, sigma=80,
+                                                             sigma_spread=0.4, detection=1.0, seed=4)[1].positions[miss])
+    assert np.isfinite(err).all()
+
+
+def test_missing_and_sparse_loci_are_left_alone():
+    obs, truth = lear.simulate(n_traces=200, n_loci=12, n_dims=1, sigma=60, seed=1)
+    p = obs.positions.copy(); p[:, 5, :] = np.nan; p[:150, 7, :] = np.nan
+    o2 = lear.Traces(p, 60.0)
+    r = lear.correct(o2, method="greedy", min_localizations=60)
+    assert np.isnan(r.corrected.positions[:, 5]).all()
+    assert 7 in r.info[0]["skipped_loci"]
+    np.testing.assert_allclose(r.corrected.positions[150:, 7], p[150:, 7])
+
+
+def test_estimate_sigma_recovers_truth():
+    obs, _ = lear.simulate(n_traces=1500, n_loci=40, n_dims=3, sigma=70, seed=3)
+    s = lear.estimate_sigma(obs)
+    assert np.all(np.abs(s - 70) / 70 < 0.1)
+    assert np.all(lear.sigma_upper_bound(obs) > s)
+
+
+def test_sigma_from_photons_monotone():
+    s = lear.sigma_from_photons([500, 2000, 8000], background=10)
+    assert s[0] > s[1] > s[2] > 0
+
+
+def test_cli_end_to_end(tmp_path):
+    from lear.cli import main
+    main(["simulate", "-o", str(tmp_path), "--traces", "150", "--loci", "10", "--dims", "1", "--seed", "2"])
+    main(["correct", str(tmp_path / "observed_X"), "--sigma-folder", str(tmp_path / "sigma_X"),
+          "-o", str(tmp_path / "corr_X"), "-m", "greedy", "-q"])
+    corr = lear.load_npy_folder(tmp_path / "corr_X")
+    truth = lear.load_npy_folder(tmp_path / "truth_X")
+    obs = lear.load_npy_folder(tmp_path / "observed_X")
+    assert lear.localization_error(corr, truth)["mae"] < lear.localization_error(obs, truth)["mae"]
+
+
+def test_example_data_loads():
+    obs, truth, info = lear.load_example()
+    assert obs.positions.shape == (1390, 42, 1)
+    assert info["sigma"] == 100.0

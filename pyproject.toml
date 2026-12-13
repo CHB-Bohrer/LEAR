@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lear"
+version = "1.0.0"
+description = "LEAR: reduce the localization error of multi-loci (chromatin tracing) microscopy data"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Christopher H. Bohrer" }]
+license = { text = "MIT" }
+dependencies = ["numpy>=1.22", "pandas>=1.4", "matplotlib>=3.5"]
+
+[project.optional-dependencies]
+gpu = ["torch>=2.0"]
+dev = ["pytest", "pyyaml", "torch>=2.0"]
+
+[project.scripts]
+lear = "lear.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lear = ["examples/*.npz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
