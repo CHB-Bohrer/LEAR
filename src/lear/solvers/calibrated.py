@@ -36,10 +36,14 @@ import numpy as np
 
 
 def calibrate(X: np.ndarray, S2: np.ndarray, direction: np.ndarray, window: int = 25, min_pairs: int = 10,
-              kappa_max: float = 2.0, grid_points: int = 401) -> tuple[np.ndarray, dict]:
+              kappa_max: float = 2.0, grid_points: int = 401, weighted: bool = True) -> tuple[np.ndarray, dict]:
     """Scale ``direction`` per locus so that corrected variances meet the LEAR target.
 
     X, S2, direction : (n_traces, n_loci); NaN in X marks missing localizations.
+    Every partner within ``window`` gives one estimate of the right size; they are
+    combined by least squares, each weighted by the inverse sampling variance of its
+    target, :math:`1/\tau^2_{aj}\approx c_{aj}/(2V_{aj}^2)` for :math:`c_{aj}` shared traces
+    (``weighted=False`` gives every pair equal weight).
     Returns ``delta = kappa[a] * direction[:, a]`` (0 where missing) and info
     with the chosen ``kappa`` per locus.
     """
@@ -70,7 +74,8 @@ def calibrate(X: np.ndarray, S2: np.ndarray, direction: np.ndarray, window: int 
         s2a = (Sz[:, [a]] * m).sum(0) / c
         # residual(kappa, j) = Var(d + kappa*D) - mu = s2a + 2 kappa C1 + kappa^2 V2
         r = s2a[None] + 2 * grid[:, None] * C1[None] + grid[:, None] ** 2 * V2[None]
-        kappa[a] = grid[np.argmin((r ** 2).sum(1))]
+        wts = c / (2.0 * np.maximum(V0, 1e-12) ** 2) if weighted else np.ones_like(c)
+        kappa[a] = grid[np.argmin((wts[None] * r ** 2).sum(1))]
     delta = np.where(ok, kappa[None] * Dz, 0.0)
     return delta, {"kappa": np.round(kappa, 4).tolist(), "seconds": round(time.time() - t0, 3)}
 

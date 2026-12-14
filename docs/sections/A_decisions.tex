@@ -116,3 +116,11 @@ needs both solvers, and changing the default changes users' results.}
 {Tuning the weight per data set (needs ground truth); calibrating the blended
 direction again (no better).}
 
+\decision{D015}{2026-12-14}{Weight the pairs in the calibration by their precision}
+{Each partner's target is weighted by $c_{aj}/(2V_{aj}^2)$; one scale per locus.}
+{Asked by the owner whether every pair's estimate is used. Each pair within
+the window already contributed, but with equal weights; precision weights
+gave a small gain on all four data sets.}
+{A joint fit of all scales over all pairs with both loci corrected (result
+depends on the starting point).}
+

@@ -108,10 +108,22 @@ $\Delta_{n,a}=\hat y_{n,a}-x_{n,a}$ already weighs every localization by its own
 error. Calibration keeps this direction and chooses one scale $\kappa_a\ge 0$
 per locus by LEAR's own criterion,
 \begin{equation}
-\kappa_a=\arg\min_\kappa\sum_{j}\bigl(V_{aj}+2\kappa\,\mathrm{Cov}(d_{aj},\Delta_a)+\kappa^2\mathrm{Var}(\Delta_a)-\mu_{aj}\bigr)^2,
+\kappa_a=\arg\min_\kappa\sum_{j}\tau_{aj}^{-2}\bigl(V_{aj}+2\kappa\,\mathrm{Cov}(d_{aj},\Delta_a)+\kappa^2\mathrm{Var}(\Delta_a)-\mu_{aj}\bigr)^2,
 \end{equation}
 where $V_{aj}=\mathrm{Var}(d_{aj})$ and all moments run over traces with both
-loci localized: a quartic in one variable, solved on a grid in $[0,2]$. The
+loci localized: a quartic in one variable, solved on a grid in $[0,2]$. Every
+partner $j$ within the window gives one estimate of the right size; the weight
+$\tau_{aj}^{-2}\approx c_{aj}/(2V_{aj}^2)$, with $c_{aj}$ the number of shared
+traces, is the inverse sampling variance of that pair's target, so precise
+pairs (many traces, short distances) count more.
+
+\why{Equal weights let the noisy far pairs dominate; weighting improved error
+and contact map slightly on all four data sets. Fitting all pairs jointly,
+with both loci of each pair corrected ($L(L-1)/2$ equations for $L$ scales),
+was tried and rejected: the Bayesian corrections vary smoothly along the
+chain, so a pair constrains mostly the difference of two scales, and the joint
+fit depended on its starting point (started at 1 on the simulation it barely moved, leaving the
+distance spread at 0.70).} The
 distance spread stays near the truth on all sets (real \NewSolversRealGebcVar,
 simulation \NewSolversSimGebcVar). On the simulations \texttt{gebc} beats sign
 descent on both error and contact map (\NewSolversSimGebcRed\% vs
