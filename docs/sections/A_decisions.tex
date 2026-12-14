@@ -97,3 +97,22 @@ maximizers).}
 times slower; the gain is too small to change the default.}
 {Ensembles of sign descent from random starts (shrink distances like GEB).}
 
+\decision{D013}{2026-12-14}{A per-cell compaction scale in GEB (scale mixture, EM)}
+{New method \texttt{gebm}; \texttt{gebc} now takes its direction from
+\texttt{gebm} (\texttt{mixture=False} restores plain GEB). Scale grid 0.3--3,
+17 points, weights by EM. (Made while the owner was away; for review.)}
+{Real traces vary in overall compaction far more than one Gaussian allows
+(CV 0.39 vs 0.16 in the simulation); the mixture lowers the error on every
+data set and brought \texttt{gebc} close to sign descent on the real data.}
+{Fitting a per-trace scale by maximum likelihood (overfits short traces);
+a full Gaussian mixture over structures (many more parameters).}
+
+\decision{D014}{2026-12-14}{Add the hybrid method; keep sign descent the default}
+{\texttt{hybrid} = 0.5 sign + 0.5 calibrated GEB. Not the default yet.
+(Made while the owner was away; for review: it is the candidate for a new default.)}
+{Best error on every data set with contact maps within 0.002 of sign's, but
+on the real example its contact map is slightly worse (by about 0.0007), it
+needs both solvers, and changing the default changes users' results.}
+{Tuning the weight per data set (needs ground truth); calibrating the blended
+direction again (no better).}
+

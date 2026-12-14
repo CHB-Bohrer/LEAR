@@ -52,17 +52,23 @@ def chain_covariance(n_loci: int, bond: float = 60.0, tether: float = 0.02, doma
 def simulate(n_traces: int = 1000, n_loci: int = 40, n_dims: int = 3, bond: float = 60.0, tether: float = 0.02,
              domains: Optional[list] = None, sigma: float = 80.0, sigma_spread: float = 0.0,
              sigma_per_dim: Optional[tuple] = None, detection: float = 0.8, field: float = 50_000.0,
-             seed: int = 0) -> tuple[Traces, Traces]:
+             compaction_spread: float = 0.0, seed: int = 0) -> tuple[Traces, Traces]:
     """Return ``(observed, truth)``; ``observed.sigma`` holds the true
     per-localization errors that were applied.
 
     ``sigma_per_dim`` scales sigma per dimension, e.g. ``(1, 1, 2)`` for a
-    z error twice the lateral one.
+    z error twice the lateral one. ``compaction_spread`` gives each trace its own
+    overall size: the structure is multiplied by a log-normal factor with this
+    log-s.d. (mean square 1), as real cells differ in how compact the fiber is
+    (about 0.4 in the example data).
     """
     rng = np.random.default_rng(seed)
     C = chain_covariance(n_loci, bond, tether, domains)
     Lc = np.linalg.cholesky(C + 1e-9 * np.eye(n_loci))
     Y = np.einsum("ij,ndj->nid", Lc, rng.standard_normal((n_traces, n_dims, n_loci)))
+    if compaction_spread:
+        c = float(compaction_spread)
+        Y *= np.exp(c * rng.standard_normal((n_traces, 1, 1)) - c * c)
     Y += rng.uniform(0, field, size=(n_traces, 1, n_dims))
     s = float(sigma_spread)
     g = rng.standard_normal((n_traces, n_loci, 1))

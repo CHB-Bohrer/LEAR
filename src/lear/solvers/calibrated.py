@@ -24,7 +24,7 @@ the target cannot be met exactly near the ideal scale; the quartic then has two
 near-minima on either side of it, and the grid returns the smaller (more
 conservative) one.
 
-Used with the GEB posterior mean as the proposal (method ``"gebc"``), this keeps
+Used with the (scale-mixture) GEB posterior mean as the proposal (method ``"gebc"``), this keeps
 GEB's per-localization weighting (a precise localization is barely moved) while
 undoing its known shrinkage of distances.
 """
@@ -77,11 +77,16 @@ def calibrate(X: np.ndarray, S2: np.ndarray, direction: np.ndarray, window: int 
 
 def solve_gebc(X: np.ndarray, S2: np.ndarray, window: int = 25, min_pairs: int = 10, device=None,
                **calib_options) -> tuple[np.ndarray, dict]:
-    """GEB posterior mean as the direction, LEAR criterion for the size (``method="gebc"``)."""
-    from .bayes import solve_geb
+    """GEB posterior mean as the direction, LEAR criterion for the size (``method="gebc"``).
+
+    The direction comes from the scale-mixture GEB (:func:`lear.solvers.bayes.solve_gebm`),
+    which allows each cell its own compaction; ``mixture=False`` uses plain GEB.
+    """
+    from .bayes import solve_geb, solve_gebm
 
     t0 = time.time()
-    P, ginfo = solve_geb(X, S2, min_pairs=min_pairs, device=device)
+    mixture = calib_options.pop("mixture", True)
+    P, ginfo = (solve_gebm if mixture else solve_geb)(X, S2, min_pairs=min_pairs, device=device)
     direction = np.where(np.isnan(X), 0.0, P - np.nan_to_num(X))
     delta, info = calibrate(X, S2, direction, window=window, min_pairs=min_pairs, **calib_options)
     info["seconds"] = round(time.time() - t0, 3)

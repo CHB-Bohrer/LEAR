@@ -21,7 +21,7 @@ Module & Role \\
 \midrule
 \texttt{data.py} & \texttt{Traces} container, loaders/savers for the original folder layout and long tables (\S\ref{sec:data}). \\
 \texttt{moments.py} & The distance-variance targets and their uncertainty (\S\ref{sec:objective}). \\
-\texttt{solvers/} & greedy (original, optionally an ensemble), sign, Adam, L-BFGS, joint, Gaussian empirical Bayes and calibrated GEB (\S\ref{sec:solvers}). \\
+\texttt{solvers/} & greedy (original, optionally an ensemble), sign, Adam, L-BFGS, joint, Gaussian empirical Bayes (plain and scale mixture), calibrated GEB and the hybrid (\S\ref{sec:solvers}). \\
 \texttt{backend.py} & CPU/GPU selection for the PyTorch solvers (\S\ref{sec:gpu}). \\
 \texttt{uncertainty.py} & Per-localization $\sigma$: from photons, or estimated from the data (\S\ref{sec:uncertainty}). \\
 \texttt{simulate.py}, \texttt{metrics.py} & Ground-truth simulations and error metrics (\S\ref{sec:recovery}). \\

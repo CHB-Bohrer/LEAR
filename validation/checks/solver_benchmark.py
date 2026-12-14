@@ -13,14 +13,14 @@ from _common import plt, save, fmt, COLORS
 import lear
 from lear.backend import resolve_device
 
-METHODS = ["greedy", "sign", "adam", "lbfgs", "joint", "geb", "gebc"]
+METHODS = ["greedy", "sign", "adam", "lbfgs", "joint", "geb", "gebm", "gebc", "hybrid"]
 DEFAULT = "sign"
 TOL_MAE_NM = 0.5
 TOL_CONTACT = 0.002
 MIN_SPEEDUP = 50
 ORIGINAL_SECONDS = 3600
 LABEL = {"original": "original script", "greedy": "greedy (vectorized)", "sign": "sign descent",
-         "adam": "Adam", "lbfgs": "L-BFGS", "joint": "joint (all loci)", "geb": "Gaussian EB", "gebc": "calibrated GEB", "raw": "no correction"}
+         "adam": "Adam", "lbfgs": "L-BFGS", "joint": "joint (all loci)", "geb": "Gaussian EB", "gebc": "calibrated GEB", "gebm": "scale-mixture GEB", "hybrid": "hybrid", "raw": "no correction"}
 
 
 def run(docs):

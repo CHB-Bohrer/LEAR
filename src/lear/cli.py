@@ -51,6 +51,10 @@ def cmd_correct(a):
     opts = {}
     if a.max_iter:
         opts["max_iter"] = a.max_iter
+    if a.n_runs > 1:
+        if a.method != "greedy":
+            raise SystemExit("--n-runs applies to --method greedy only")
+        opts["n_runs"] = a.n_runs
     res = correct(tr, sigma=sigma, method=a.method, window=a.window, device=a.device, seed=a.seed,
                   verbose=not a.quiet, **opts)
     print(res.summary())
@@ -129,6 +133,7 @@ def main(argv=None):
     s.add_argument("--stop", type=int, help="stop before this trace, like sizerend")
     s.add_argument("--max-iter", type=int)
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--n-runs", type=int, default=1, help="greedy only: average this many independent searches")
     s.add_argument("--format", choices=["folder", "csv"], default="folder")
     s.add_argument("--save-delta", help="also save the corrections as a .npy array")
     s.add_argument("-q", "--quiet", action="store_true")

@@ -18,6 +18,8 @@ METHODS = {
     "joint": "LEAR objective for all loci together, matching true distance variances (PyTorch).",
     "greedy": "The original 2023 random search, vectorized over loci (NumPy).",
     "gebc": "GEB direction scaled per locus to the LEAR variance target: GEB's weighting without its shrinkage (NumPy).",
+    "hybrid": "Average of sign descent and calibrated GEB: best overall in the benchmarks (PyTorch + NumPy).",
+    "gebm": "GEB with a per-cell compaction scale fitted by EM (scale mixture); posterior sigma; shrinks distances.",
     "geb": "Gaussian empirical Bayes posterior mean: lowest per-localization error, shrinks distances (NumPy/PyTorch).",
 }
 
@@ -30,7 +32,7 @@ class Result:
     delta     : (n_traces, n_loci, n_dims) correction added to each position.
     method    : solver used.
     info      : per-dimension solver details (time, iterations, loss, device).
-    sigma_after : for ``geb``, the posterior uncertainty of each corrected coordinate.
+    sigma_after : for ``geb`` and ``gebm``, the posterior uncertainty of each corrected coordinate.
     """
 
     corrected: Traces
@@ -47,6 +49,15 @@ class Result:
             lines.append(f"  {d}: mean |correction| {np.nanmean(np.abs(self.delta[..., self.corrected.dims.index(d)])):.1f} nm; "
                          + ", ".join(bits))
         return "\n".join(lines)
+
+
+def _gpu_or_none(device):
+    """The GEB family runs in NumPy on the CPU (fastest there) and in PyTorch on a GPU."""
+    from .backend import torch_available
+    if device in (None, "cpu") or not torch_available():
+        return None
+    from .backend import resolve_device
+    return device if resolve_device(device).type == "cuda" else None
 
 
 def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "sign", window: int = 25,
@@ -79,11 +90,13 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
     else:
         S = broadcast_sigma(sigma, traces.positions)
     t0 = time.time()
+    if method in ("geb", "gebm", "gebc", "hybrid") and "geb_device" not in solver_options:
+        solver_options["geb_device"] = _gpu_or_none(device)
     pos = traces.positions
     n, L, nd = pos.shape
     delta = np.zeros_like(pos)
     out = pos.copy()
-    sig_after = np.full_like(pos, np.nan) if method == "geb" else None
+    sig_after = np.full_like(pos, np.nan) if method in ("geb", "gebm") else None
     infos = []
     for d in range(nd):
         X = pos[:, :, d]
@@ -115,6 +128,23 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
             dk, info = solve_gebc(Xk, S2k, window=window, min_pairs=min_pairs,
                                   device=opts.pop("geb_device", None), **opts)
             Ck = Xk + dk
+        elif method == "hybrid":
+            from .backend import torch_available
+            if not torch_available():
+                raise ImportError("method 'hybrid' needs PyTorch (pip install torch); 'gebc' runs without it")
+            from .solvers.gradient import solve_gradient
+            from .solvers.calibrated import solve_gebc
+            opts = dict(solver_options)
+            wgt = float(opts.pop("hybrid_weight", 0.5))
+            geb_dev = opts.pop("geb_device", None)
+            opts.setdefault("lr", 0.025)
+            d1, i1 = solve_gradient(Xk, S2k, window=window, min_pairs=min_pairs, optimizer="sign",
+                                    device=device, verbose=verbose, **opts)
+            d2, i2 = solve_gebc(Xk, S2k, window=window, min_pairs=min_pairs, device=geb_dev)
+            dk = wgt * d1 + (1 - wgt) * d2
+            info = {"device": i1.get("device"), "iterations": i1.get("iterations"), "hybrid_weight": wgt,
+                    "kappa": i2["kappa"], "seconds": round(i1.get("seconds", 0) + i2["seconds"], 2)}
+            Ck = Xk + dk
         elif method in ("sign", "adam", "lbfgs", "joint"):
             from .backend import torch_available
             if not torch_available():
@@ -129,10 +159,13 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
                                       device=device, verbose=verbose, **opts)
             info.pop("loss_history", None)
             Ck = Xk + dk
-        else:  # geb
-            from .solvers.bayes import solve_geb
-            geb_dev = solver_options.pop("geb_device", None)
-            Ck, info = solve_geb(Xk, S2k, min_pairs=min_pairs, device=geb_dev, **solver_options)
+        else:  # geb, gebm
+            from .solvers.bayes import solve_geb, solve_gebm
+            opts = dict(solver_options)
+            geb_dev = opts.pop("geb_device", None)
+            Ck, info = (solve_gebm if method == "gebm" else solve_geb)(Xk, S2k, min_pairs=min_pairs,
+                                                                        device=geb_dev, **opts)
+            info.pop("trace_scale", None)
             sig_after[:, keep, d] = info.pop("posterior_sigma")
             info.pop("C", None); info.pop("mu", None)
             dk = np.where(ok[:, keep], Ck - Xk, 0.0)
@@ -144,7 +177,7 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
         dfull = np.zeros((n, L))
         dfull[:, keep] = np.where(ok[:, keep], dk, 0.0)
         delta[:, :, d] = dfull
-        if not (method == "geb" and solver_options.get("impute")):
+        if not (method in ("geb", "gebm") and solver_options.get("impute")):
             out[:, :, d] = X + dfull
         if verbose:
             print(f"[{name}] {method}: done in {info.get('seconds', 0):.1f} s"

@@ -170,3 +170,24 @@ def test_greedy_ensemble_runs(small):
     assert r.info[0]["n_runs"] == 2
     e = lear.evaluate(r.corrected, truth, obs)
     assert e["mae_reduction_pct"] > 10
+
+
+def test_gebm_finds_compaction_spread():
+    obs, truth = lear.simulate(n_traces=500, n_loci=14, n_dims=1, sigma=60, compaction_spread=0.5,
+                               detection=0.9, seed=7)
+    r = lear.correct(obs, method="gebm")
+    w = np.array(r.info[0]["scale_weights"])
+    assert (w > 0.02).sum() >= 4            # a spread of scales, not one
+    e = lear.evaluate(r.corrected, truth, obs)
+    g = lear.evaluate(lear.correct(obs, method="geb").corrected, truth, obs)
+    assert e["mae"] <= g["mae"] + 0.5
+    z = (r.corrected.positions - truth.positions) / r.sigma_after
+    assert np.nanstd(z) == pytest.approx(1.0, abs=0.2)
+
+
+def test_hybrid_runs(small):
+    obs, truth = small
+    r = lear.correct(obs, method="hybrid")
+    e = lear.evaluate(r.corrected, truth, obs)
+    assert e["mae_reduction_pct"] > 15
+    assert 0.85 < e["variance_ratio"] < 1.1

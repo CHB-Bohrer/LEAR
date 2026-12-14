@@ -53,6 +53,14 @@ scenes:
       The Gaussian empirical Bayes solver has the smallest error per position, but it squeezes distances together, so it is not the one to use for contact maps.
     image: docs/figures/solver_benchmark.png
 
+  - title: "Beyond gradients"
+    say: >
+      We also tried approaches that do not walk downhill. Real cells differ in how compact the whole fiber is,
+      so a Bayesian solver that gives every cell its own compaction has the lowest error per position, though it squeezes distances.
+      Calibrated G E B keeps its corrections but rescales them until distances spread as LEAR says they should.
+      The hybrid averages that with sign descent, and beats the default on error on every data set we tried, with contact maps just as good.
+    image: docs/figures/new_solvers.png
+
   - title: "Each localization has its own uncertainty"
     say: >
       Bright spots are located precisely and dim spots are not. If you give LEAR the error of every localization,
