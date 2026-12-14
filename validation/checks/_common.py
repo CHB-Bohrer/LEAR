@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.titlesize": 8, "legend.frameon": False})
 COLORS = {"raw": "#9aa3ad", "original": "#7b5ea7", "greedy": "#b07cc6", "sign": "#d1495b", "adam": "#edae49",
-          "lbfgs": "#00798c", "joint": "#30638e", "geb": "#3d9970"}
+          "lbfgs": "#00798c", "joint": "#30638e", "geb": "#3d9970", "gebc": "#2e86ab",
+          "greedy_ens": "#6a4c93"}
 
 
 def save(fig, docs, name):

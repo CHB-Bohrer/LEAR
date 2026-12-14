@@ -49,8 +49,9 @@ Each localization can have its own σ (from the fitter's precision, from photon 
 | `method=` | what | when |
 |---|---|---|
 | `sign` (default) | LEAR objective, parallel sign descent; GPU | best LEAR results, fast |
-| `greedy` | the original 2023 random search, vectorized (same results, about 170x faster) | reproducing old results |
+| `greedy` | the original 2023 random search, vectorized (same results, about 170x faster); `n_runs=k` averages k runs | reproducing old results; `n_runs=4` for a small gain |
 | `adam`, `lbfgs`, `joint` | LEAR objective with other optimizers | comparison |
+| `gebc` | GEB's correction scaled per locus to the LEAR variance target (no shrinkage), under a second | data close to a Gaussian model (best on simulations) |
 | `geb` | Gaussian empirical Bayes posterior mean, with posterior σ per localization and optional imputation of missing loci | lowest per-position error; shrinks distances, so not for contact maps |
 
 The comparison, with figures, is in the design document.

@@ -68,6 +68,61 @@ original on every metric, deterministic, and parallel (GPU). Its small,
 equal-size steps from zero mimic the implicit regularization of the original
 search, which is why it lands on a better-behaved maximizer than L-BFGS.}
 
+\subsection{Beyond gradients: calibrated GEB and ensembles}\label{sec:new-solvers}
+Several approaches that do not descend the LEAR objective were tried on three
+data sets with known truth: the real example, the same truth with
+per-localization errors spread log-normally (spread 0.6), and a 1-D simulation
+with domains (Fig.~\ref{fig:new}).
+
+\paragraph{Calibrated GEB (\texttt{gebc}).} GEB proposes a correction
+$\Delta_{n,a}=\hat y_{n,a}-x_{n,a}$ that already weighs every localization by
+its own error, but it shrinks distances. Calibration keeps the direction and
+chooses one scale $\kappa_a\ge 0$ per locus by LEAR's own criterion,
+\begin{equation}
+\kappa_a=\arg\min_\kappa\sum_{j}\bigl(V_{aj}+2\kappa\,\mathrm{Cov}(d_{aj},\Delta_a)+\kappa^2\mathrm{Var}(\Delta_a)-\mu_{aj}\bigr)^2,
+\end{equation}
+where $V_{aj}=\mathrm{Var}(d_{aj})$ and all moments run over traces with both
+loci localized. This is a quartic in one variable, solved on a grid in
+$[0,2]$, so the whole method is closed form plus a one-dimensional search
+(well under a second). It keeps the distance spread near the truth on all three
+sets (\NewSolversRealGebcVar, \NewSolversSpreadGebcVar, \NewSolversSimGebcVar).
+On the simulation it beats sign descent on both error
+(\NewSolversSimGebcRed\% vs \NewSolversSimSignRed\%) and contact map
+(\NewSolversSimGebcContact{} vs \NewSolversSimSignContact); with varied
+errors it lowers the error further (\NewSolversSpreadGebcRed\% vs
+\NewSolversSpreadSignRed\%) at a worse contact map; on the real example it is
+worse on both (\NewSolversRealGebcRed\% vs \NewSolversRealSignRed\%).
+
+\why{Real chromatin is not Gaussian across cells (different folding states mix),
+so GEB's linear prediction from partners is a poorer direction than on the
+Gaussian simulation; sign descent makes no such model assumption, so it stays
+the default and \texttt{gebc} is offered for data close to the Gaussian model.}
+
+\paragraph{Ensembles of the random search (\texttt{n\_runs}).} Averaging
+$k$ independent runs of the original search
+(\texttt{correct(..., method="greedy", n\_runs=k)}) improves it slightly
+(\NewSolversRealGreedyEnsRed\% with $k=\NewSolversEnsemble$ vs
+\NewSolversRealGreedyRed\% for one run, real example) at $k$ times the cost.
+Averaging sign-descent runs from random starts, by contrast, shrank the spread
+like GEB (research runs, not part of the check).
+
+\paragraph{Tried and not adopted.} A closed-form linear estimator that
+matches each corrected locus's variance (exact under the Gaussian model) was
+the best on the simulation but over-corrected the real data with large partner
+windows (spread 1.5). Simulated annealing or MCMC on the LEAR objective was not
+pursued: the objective constrains only variances, so its maximizers form a
+large flat set and averaging samples from it is what the ensembles above
+measure.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/new_solvers.pdf}{\includegraphics[width=\linewidth]{new_solvers}}{\fbox{figure not yet generated}}
+\caption{Non-gradient approaches on three data sets. Pass requires calibrated
+GEB to keep the distance spread within \NewSolversVarTol{} of 1 everywhere and
+to beat sign descent on error on the simulation. Result: \NewSolversStatus.}
+\label{fig:new}
+\end{figure}
+
 \subsection{GPU}\label{sec:gpu}
 The PyTorch solvers run on CUDA, Apple MPS or CPU (\texttt{device="auto"}
 picks in that order); float32 on GPUs, float64 on CPU. All inputs are

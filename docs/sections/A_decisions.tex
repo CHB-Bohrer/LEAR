@@ -78,3 +78,22 @@ truth and the original script's output.}
 {Tests, checks and the tutorial run anywhere with no download, and the
 original's output is the reference for D005.}
 {Reading the zip at run time (slow; 1390 small files).}
+
+\decision{D011}{2026-12-14}{Add calibrated GEB as an option, keep sign descent the default}
+{New method \texttt{gebc}: GEB's correction direction, scaled per locus to the
+LEAR variance target. Default stays \texttt{sign}. (Made while the owner was
+away; for review.)}
+{\texttt{gebc} wins on the Gaussian simulation (error and contact map) and is
+the fastest method that keeps distances unshrunk, but it is worse than sign
+descent on the real example, which is the case that matters most.}
+{Making \texttt{gebc} the default; a variance-matched linear estimator
+(over-corrects real data); MCMC/annealing on the LEAR objective (flat set of
+maximizers).}
+
+\decision{D012}{2026-12-14}{Ensembles of the random search as an option, not a default}
+{\texttt{n\_runs=k} for \texttt{greedy} averages $k$ independent runs. Default 1.
+(Made while the owner was away; for review.)}
+{Consistently a little better than one run and than sign descent, but $k$
+times slower; the gain is too small to change the default.}
+{Ensembles of sign descent from random starts (shrink distances like GEB).}
+

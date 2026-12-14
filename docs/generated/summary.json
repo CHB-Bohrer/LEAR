@@ -19,9 +19,9 @@
   },
   "solver_benchmark": {
     "passed": true,
-    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 20.2s; sign: 60.8 nm / 0.024 / 3.5s; adam: 61.9 nm / 0.026 / 11.6s; lbfgs: 62.0 nm / 0.034 / 11.6s; joint: 62.1 nm / 0.026 / 12.8s; geb: 58.7 nm / 0.043 / 0.4s",
-    "commit": "f377b16",
-    "date": "2026-12-13",
+    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 18.7s; sign: 60.8 nm / 0.024 / 3.8s; adam: 61.9 nm / 0.026 / 9.3s; lbfgs: 62.0 nm / 0.034 / 12.0s; joint: 62.1 nm / 0.026 / 12.2s; geb: 58.7 nm / 0.043 / 0.4s; gebc: 62.3 nm / 0.038 / 0.4s",
+    "commit": "1121276",
+    "date": "2026-12-14",
     "params": {
       "methods": [
         "greedy",
@@ -29,7 +29,8 @@
         "adam",
         "lbfgs",
         "joint",
-        "geb"
+        "geb",
+        "gebc"
       ],
       "sigma": 100,
       "device": "cpu"
@@ -155,6 +156,23 @@
         ]
       ],
       "device": "cpu"
+    },
+    "versions": {
+      "python": "3.13.18",
+      "numpy": "2.5.3",
+      "matplotlib": "3.11.2",
+      "torch": "2.15.0+cu132",
+      "device": "cpu"
+    }
+  },
+  "new_solvers": {
+    "passed": true,
+    "summary": "real/sign: 23.8% c=0.024 v=0.98; real/greedy: 23.2% c=0.024 v=0.98; real/greedy_ens: 23.9% c=0.024 v=0.98; real/geb: 26.6% c=0.043 v=0.73; real/gebc: 22.0% c=0.038 v=0.98; spread/sign: 27.1% c=0.024 v=1.00; spread/greedy: 26.9% c=0.024 v=1.00; spread/geb: 34.8% c=0.032 v=0.80; spread/gebc: 29.5% c=0.034 v=1.00; sim/sign: 40.0% c=0.023 v=0.98; sim/greedy: 39.6% c=0.022 v=0.99; sim/geb: 50.5% c=0.034 v=0.76; sim/gebc: 45.9% c=0.017 v=0.97",
+    "commit": "1121276",
+    "date": "2026-12-14",
+    "params": {
+      "ensemble": 4,
+      "var_tol": 0.1
     },
     "versions": {
       "python": "3.13.18",

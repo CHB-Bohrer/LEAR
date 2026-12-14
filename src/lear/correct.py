@@ -17,6 +17,7 @@ METHODS = {
     "lbfgs": "LEAR objective, L-BFGS quasi-Newton (PyTorch).",
     "joint": "LEAR objective for all loci together, matching true distance variances (PyTorch).",
     "greedy": "The original 2023 random search, vectorized over loci (NumPy).",
+    "gebc": "GEB direction scaled per locus to the LEAR variance target: GEB's weighting without its shrinkage (NumPy).",
     "geb": "Gaussian empirical Bayes posterior mean: lowest per-localization error, shrinks distances (NumPy/PyTorch).",
 }
 
@@ -66,7 +67,8 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
     min_localizations : loci localized in fewer traces are left unchanged.
     device : "auto", "cuda", "mps" or "cpu" for the PyTorch solvers.
     solver_options : passed to the solver (e.g. ``lr``, ``max_iter``,
-        ``step_divisor``, ``impute``).
+        ``step_divisor``, ``impute``). For ``greedy``, ``n_runs=k`` averages
+        k independent random searches (an ensemble; slightly lower error, k times slower).
     """
     if method not in METHODS:
         raise ValueError(f"method must be one of {list(METHODS)}")
@@ -97,7 +99,21 @@ def correct(traces: Traces, sigma: Optional[ArrayLike] = None, method: str = "si
         if method == "greedy":
             from .solvers.greedy import solve_greedy
             st = pair_stats(Xk, S2k, window=window, min_pairs=min_pairs)
-            dk, info = solve_greedy(st, np.sqrt(S2k), seed=seed + d, verbose=verbose, **solver_options)
+            opts = dict(solver_options)
+            n_runs = int(opts.pop("n_runs", 1))
+            runs = [solve_greedy(st, np.sqrt(S2k), seed=seed + d + 1000 * r, verbose=verbose, **opts)
+                    for r in range(n_runs)]
+            dk = np.mean([r[0] for r in runs], axis=0)
+            info = runs[0][1]
+            if n_runs > 1:
+                info["n_runs"] = n_runs
+                info["seconds"] = round(sum(r[1].get("seconds", 0) for r in runs), 2)
+            Ck = Xk + dk
+        elif method == "gebc":
+            from .solvers.calibrated import solve_gebc
+            opts = dict(solver_options)
+            dk, info = solve_gebc(Xk, S2k, window=window, min_pairs=min_pairs,
+                                  device=opts.pop("geb_device", None), **opts)
             Ck = Xk + dk
         elif method in ("sign", "adam", "lbfgs", "joint"):
             from .backend import torch_available

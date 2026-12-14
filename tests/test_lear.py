@@ -136,3 +136,37 @@ def test_example_data_loads():
     obs, truth, info = lear.load_example()
     assert obs.positions.shape == (1390, 42, 1)
     assert info["sigma"] == 100.0
+
+
+def test_gebc_keeps_distance_spread(small):
+    obs, truth = small
+    r = lear.correct(obs, method="gebc")
+    e = lear.evaluate(r.corrected, truth, obs)
+    assert e["mae_reduction_pct"] > 15
+    assert 0.9 < e["variance_ratio"] < 1.1
+    g = lear.evaluate(lear.correct(obs, method="geb").corrected, truth, obs)
+    assert e["variance_ratio"] > g["variance_ratio"]  # calibration undoes GEB's shrinkage
+
+
+def test_calibrate_recovers_known_scale():
+    from lear.solvers.calibrated import calibrate
+    rng = np.random.default_rng(0)
+    obs, truth = lear.simulate(n_traces=600, n_loci=12, n_dims=1, sigma=80, seed=2)
+    X, T = obs.positions[:, :, 0], truth.positions[:, :, 0]
+    S2 = obs.sigma[:, :, 0] ** 2
+    exact = T - X                     # the ideal correction, offered at 0.8 of its size
+    delta, info = calibrate(X, S2, 0.8 * np.nan_to_num(exact))
+    # the variance target is met at a scale near 1/0.8 (or a conservative root just below it
+    # when a locus's sampled noise variance exceeds its nominal sigma^2; see module doc)
+    k = 0.8 * np.array(info["kappa"])
+    assert np.all((k > 0.6) & (k < 1.4))
+    corrected = X + delta
+    assert lear.localization_error(corrected, T)["mae"] < 0.6 * lear.localization_error(X, T)["mae"]
+
+
+def test_greedy_ensemble_runs(small):
+    obs, truth = small
+    r = lear.correct(obs, method="greedy", n_runs=2)
+    assert r.info[0]["n_runs"] == 2
+    e = lear.evaluate(r.corrected, truth, obs)
+    assert e["mae_reduction_pct"] > 10

@@ -28,7 +28,7 @@ modules:
   - id: solvers
     section: docs/sections/04_solvers.tex
     code: ["src/lear/solvers/**", "src/lear/backend.py"]
-    checks: [original_equivalence, solver_benchmark, gpu_scaling]
+    checks: [original_equivalence, solver_benchmark, new_solvers, gpu_scaling]
 
   - id: uncertainty
     section: docs/sections/05_uncertainty.tex
@@ -46,6 +46,9 @@ checks:
     ci: true
   solver_benchmark:
     script: validation/checks/solver_benchmark.py
+    ci: true
+  new_solvers:
+    script: validation/checks/new_solvers.py
     ci: true
   per_localization_uncertainty:
     script: validation/checks/per_localization_uncertainty.py
