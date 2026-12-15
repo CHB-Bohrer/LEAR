@@ -41,7 +41,8 @@ def solve_gradient(X: np.ndarray, S2: np.ndarray, window: int = 25, min_pairs: i
                    optimizer: str = "adam", lr: float = 0.01, max_iter: int = 400, tol: float = 1e-7,
                    precondition: bool = True, joint: bool = False, device: Optional[str] = "auto",
                    dtype: Optional[str] = None, memory_budget: float = 1.5e8,
-                   init: Optional[np.ndarray] = None, verbose: bool = False) -> tuple[np.ndarray, dict]:
+                   init: Optional[np.ndarray] = None, verbose: bool = False,
+                   pair_covariance: bool = False, ridge: float = 0.05) -> tuple[np.ndarray, dict]:
     """Minimize the LEAR objective with Adam or L-BFGS for one dimension.
 
     Parameters
@@ -54,6 +55,9 @@ def solve_gradient(X: np.ndarray, S2: np.ndarray, window: int = 25, min_pairs: i
     precondition : scale each correction by its sigma (see module doc).
     joint : correct all loci together instead of one target at a time.
     init : optional starting correction (n_traces, n_loci), e.g. from ``geb``.
+    pair_covariance : weight the residuals of one target by the inverse covariance
+        of its pair targets (they share the target's errors, see
+        :func:`lear.moments.pair_precision`) instead of treating them as independent.
     memory_budget : elements of the (traces x targets x partners) tensor held at
         once; targets are processed in chunks to stay under it.
 
@@ -79,9 +83,14 @@ def solve_gradient(X: np.ndarray, S2: np.ndarray, window: int = 25, min_pairs: i
             st.weight = st.weight * keep
             st.mask = st.mask & keep[None]
         tt = lambda a: torch.as_tensor(a, dtype=dt, device=dev)
-        pieces.append(dict(rows=torch.as_tensor(rows, device=dev), D=tt(st.D), m=tt(st.mask),
-                           c=tt(np.maximum(st.count, 1)), w=tt(st.weight / (2 * st.tau2)), mu=tt(st.mu),
-                           scale=float(np.sum(st.weight))))
+        piece = dict(rows=torch.as_tensor(rows, device=dev), D=tt(st.D), m=tt(st.mask),
+                     c=tt(np.maximum(st.count, 1)), w=tt(st.weight / (2 * st.tau2)), mu=tt(st.mu),
+                     scale=float(np.sum(st.weight)))
+        if pair_covariance and not joint:
+            from ..moments import pair_precision
+            piece["P"] = tt(pair_precision(st, S2, rows, ridge=ridge) / 2)
+            piece["valid"] = tt(st.weight)
+        pieces.append(piece)
     total_pairs = sum(p["scale"] for p in pieces) or 1.0
     sig_t = torch.as_tensor(sig, dtype=dt, device=dev)
     z0 = np.zeros((n, L)) if init is None else np.where(sig > 0, np.nan_to_num(init) / np.where(sig > 0, sig, 1), 0)
@@ -96,6 +105,9 @@ def solve_gradient(X: np.ndarray, S2: np.ndarray, window: int = 25, min_pairs: i
             Dd = (p["D"] + da[:, :, None]) * p["m"]
         mean = Dd.sum(0) / p["c"]
         v = (((Dd - mean) * p["m"]) ** 2).sum(0) / p["c"]
+        if "P" in p:
+            r = (v - p["mu"]) * p["valid"]
+            return torch.einsum("ij,ijk,ik->", r, p["P"], r) / total_pairs
         return (p["w"] * (v - p["mu"]) ** 2).sum() / total_pairs
 
     def full_loss_backward():

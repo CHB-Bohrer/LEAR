@@ -133,3 +133,37 @@ def loglik(st: PairStats, delta: np.ndarray) -> np.ndarray:
     mean = Dd.sum(0) / c
     v = (np.where(st.mask, Dd - mean, 0.0) ** 2).sum(0) / c
     return -(st.weight * (v - st.mu) ** 2 / (2 * st.tau2)).sum(1)
+
+
+def pair_precision(st: PairStats, S2: np.ndarray, rows: np.ndarray, ridge: float = 0.05) -> np.ndarray:
+    """Inverse covariance of the pair targets of each target locus.
+
+    All pairs of target :math:`a` contain the same localization errors
+    :math:`e_{n,a}`, so their targets are correlated. Extending the variance
+    :math:`\\tau^2_{aj}` to a covariance over the traces where :math:`a`, :math:`j` and
+    :math:`k` are all localized,
+
+    .. math::  \\Sigma^{(a)}_{jk} = \\frac{4\\sum_n \\tilde d_{n,aj}\\tilde d_{n,ak}\\sigma^2_{n,a} + 2\\sum_n\\sigma^4_{n,a}}{c_{aj}\\,c_{ak}},
+
+    with :math:`\\tilde d` the centered displacements; the diagonal is
+    :math:`\\tau^2_{aj}`. A ridge (``ridge`` times the mean diagonal) keeps the
+    inverse stable. Returns (n_targets, n_loci, n_loci), zero outside valid pairs.
+    """
+    n, R, L = st.D.shape
+    m = st.mask.astype(float)
+    c = np.maximum(st.count, 1).astype(float)
+    mean = st.D.sum(0) / c
+    dev = (st.D - mean[None]) * m
+    S2z = np.where(np.isnan(S2), 0.0, S2)
+    out = np.zeros((R, L, L))
+    for i, a in enumerate(rows):
+        v = np.where(st.weight[i] > 0)[0]
+        if v.size == 0:
+            continue
+        s2 = S2z[:, a][:, None]
+        dv, mv = dev[:, i, v], m[:, i, v]
+        G = 4 * (dv * s2).T @ dv + 2 * (mv * s2 ** 2).T @ mv
+        Sig = G / np.outer(c[i, v], c[i, v])
+        Sig += ridge * np.mean(np.diag(Sig)) * np.eye(v.size)
+        out[i][np.ix_(v, v)] = np.linalg.inv(Sig)
+    return out

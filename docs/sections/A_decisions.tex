@@ -124,3 +124,17 @@ gave a small gain on all four data sets.}
 {A joint fit of all scales over all pairs with both loci corrected (result
 depends on the starting point).}
 
+\decision{D016}{2026-12-15}{Account for pairs sharing a locus}
+{Calibration combines the pair estimates of a locus by generalized least
+squares with their full covariance (default on). The LEAR objective of the
+gradient solvers gets the same option (\texttt{pair\_covariance=True}, inverse
+covariance from \texttt{lear.moments.pair\_precision}, the off-diagonal
+extension of $\tau^2$), default off.}
+{Asked by the owner: every pair of a target shares that target's errors, so
+treating pairs as independent double-counts evidence. For calibration the
+covariance gave a small gain on all four data sets. For sign descent it helped
+on the simulations but was worse on the real example (contact map and error),
+so the default objective is unchanged.}
+{Ignoring the correlation (previous behaviour); a joint fit of all scales
+(D015).}
+

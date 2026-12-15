@@ -19,9 +19,9 @@
   },
   "solver_benchmark": {
     "passed": true,
-    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 21.2s; sign: 60.8 nm / 0.024 / 4.4s; adam: 61.9 nm / 0.026 / 13.1s; lbfgs: 62.0 nm / 0.034 / 15.3s; joint: 62.1 nm / 0.026 / 16.2s; geb: 58.7 nm / 0.043 / 0.4s; gebm: 57.4 nm / 0.070 / 3.1s; gebc: 61.3 nm / 0.028 / 3.2s; hybrid: 60.1 nm / 0.025 / 7.1s",
-    "commit": "89e54a3",
-    "date": "2026-12-14",
+    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 18.6s; sign: 60.8 nm / 0.024 / 3.4s; adam: 61.9 nm / 0.026 / 9.6s; lbfgs: 62.0 nm / 0.034 / 11.8s; joint: 62.1 nm / 0.026 / 12.0s; geb: 58.7 nm / 0.043 / 0.3s; gebm: 57.4 nm / 0.070 / 2.6s; gebc: 61.2 nm / 0.027 / 2.3s; hybrid: 60.0 nm / 0.024 / 6.4s",
+    "commit": "2c71d42",
+    "date": "2026-12-15",
     "params": {
       "methods": [
         "greedy",
@@ -169,9 +169,9 @@
   },
   "new_solvers": {
     "passed": true,
-    "summary": "real/sign: 23.8% c=0.024 v=0.98; real/greedy: 23.2% c=0.024 v=0.98; real/greedy_ens: 23.9% c=0.024 v=0.98; real/geb: 26.6% c=0.043 v=0.73; real/gebm: 28.1% c=0.070 v=0.73; real/gebc: 23.3% c=0.028 v=0.98; real/hybrid: 24.8% c=0.025 v=0.97; spread/sign: 27.1% c=0.024 v=1.00; spread/greedy: 26.9% c=0.024 v=1.00; spread/geb: 34.8% c=0.032 v=0.80; spread/gebm: 36.4% c=0.049 v=0.79; spread/gebc: 30.9% c=0.027 v=0.99; spread/hybrid: 31.0% c=0.023 v=0.98; sim/sign: 40.0% c=0.023 v=0.98; sim/greedy: 39.6% c=0.022 v=0.99; sim/geb: 50.5% c=0.034 v=0.76; sim/gebm: 51.1% c=0.041 v=0.71; sim/gebc: 45.9% c=0.018 v=0.97; sim/hybrid: 45.2% c=0.022 v=0.94; compact/sign: 41.7% c=0.014 v=1.01; compact/greedy: 41.4% c=0.014 v=1.01; compact/geb: 51.3% c=0.023 v=0.78; compact/gebm: 53.2% c=0.030 v=0.74; compact/gebc: 47.7% c=0.014 v=0.99; compact/hybrid: 47.1% c=0.014 v=0.96",
-    "commit": "89e54a3",
-    "date": "2026-12-14",
+    "summary": "real/sign: 23.8% c=0.024 v=0.98; real/greedy: 23.2% c=0.024 v=0.98; real/greedy_ens: 23.9% c=0.024 v=0.98; real/geb: 26.6% c=0.043 v=0.73; real/gebm: 28.1% c=0.070 v=0.73; real/gebc: 23.4% c=0.027 v=0.97; real/hybrid: 24.8% c=0.024 v=0.97; spread/sign: 27.1% c=0.024 v=1.00; spread/greedy: 26.9% c=0.024 v=1.00; spread/geb: 34.8% c=0.032 v=0.80; spread/gebm: 36.4% c=0.049 v=0.79; spread/gebc: 31.0% c=0.026 v=0.99; spread/hybrid: 31.1% c=0.023 v=0.98; sim/sign: 40.0% c=0.023 v=0.98; sim/greedy: 39.6% c=0.022 v=0.99; sim/geb: 50.5% c=0.034 v=0.76; sim/gebm: 51.1% c=0.041 v=0.71; sim/gebc: 46.3% c=0.018 v=0.96; sim/hybrid: 45.4% c=0.022 v=0.93; compact/sign: 41.7% c=0.014 v=1.01; compact/greedy: 41.4% c=0.014 v=1.01; compact/geb: 51.3% c=0.023 v=0.78; compact/gebm: 53.2% c=0.030 v=0.74; compact/gebc: 47.9% c=0.014 v=0.98; compact/hybrid: 47.2% c=0.014 v=0.96",
+    "commit": "2c71d42",
+    "date": "2026-12-15",
     "params": {
       "ensemble": 4,
       "var_tol": 0.1,

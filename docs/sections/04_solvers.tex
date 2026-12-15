@@ -116,9 +116,23 @@ partner $j$ within the window gives one estimate of the right size; the weight
 $\tau_{aj}^{-2}\approx c_{aj}/(2V_{aj}^2)$, with $c_{aj}$ the number of shared
 traces, is the inverse sampling variance of that pair's target, so precise
 pairs (many traces, short distances) count more.
+All pairs of locus $a$ contain the same localizations of $a$, so their
+estimates are correlated and are not independent pieces of evidence. The pairs
+are therefore combined by generalized least squares,
+$\kappa_a=\arg\min_\kappa r(\kappa)^\top\Sigma^{-1}r(\kappa)$, with
+$r_j(\kappa)$ the residual above and
+$\Sigma_{jk}\approx 2\,\mathrm{Cov}(d_{aj},d_{ak})^2\,c_{jk}/(c_{aj}c_{ak})$ the
+covariance of two sample variances over overlapping traces ($c_{jk}$ traces
+with $a$, $j$ and $k$ all localized), plus a ridge of 5\% of its mean diagonal.
+Its diagonal is the weight above; a group of strongly correlated pairs now
+counts roughly as one estimate.
 
-\why{Equal weights let the noisy far pairs dominate; weighting improved error
-and contact map slightly on all four data sets. Fitting all pairs jointly,
+\why{Equal weights let the noisy far pairs dominate; weighting, and then the
+pair covariance, each improved error and contact map slightly on all four
+data sets. Neither closes the gap to sign descent on the real example, so the
+gap is not double-counted evidence: calibration fixes only the size of each
+locus's correction, while its direction comes from a Gaussian structure model
+that fits real chromatin less well than the simulations. Fitting all pairs jointly,
 with both loci of each pair corrected ($L(L-1)/2$ equations for $L$ scales),
 was tried and rejected: the Bayesian corrections vary smoothly along the
 chain, so a pair constrains mostly the difference of two scales, and the joint

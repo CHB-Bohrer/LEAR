@@ -191,3 +191,21 @@ def test_hybrid_runs(small):
     e = lear.evaluate(r.corrected, truth, obs)
     assert e["mae_reduction_pct"] > 15
     assert 0.85 < e["variance_ratio"] < 1.1
+
+
+def test_pair_precision_matches_tau_on_diagonal():
+    from lear.moments import pair_stats, pair_precision
+    obs, _ = lear.simulate(n_traces=200, n_loci=10, n_dims=1, sigma=80, seed=5)
+    X, S2 = obs.positions[:, :, 0], obs.sigma[:, :, 0] ** 2
+    rows = np.arange(10)
+    st = pair_stats(X, S2, targets=rows)
+    P = pair_precision(st, S2, rows, ridge=0.0)
+    i = 4; v = np.where(st.weight[i] > 0)[0]
+    Sig = np.linalg.inv(P[i][np.ix_(v, v)])
+    assert np.allclose(np.diag(Sig), st.tau2[i, v], rtol=1e-6)
+
+
+def test_sign_with_pair_covariance_runs(small):
+    obs, truth = small
+    r = lear.correct(obs, method="sign", pair_covariance=True)
+    assert lear.evaluate(r.corrected, truth, obs)["mae_reduction_pct"] > 10
