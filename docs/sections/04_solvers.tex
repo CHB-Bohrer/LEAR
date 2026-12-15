@@ -170,7 +170,13 @@ objective constrains only variances, so its maximizers form a large flat set,
 and averaging over it is what the ensembles measure. Estimating $\sigma$ by
 maximizing the scale-mixture likelihood over a common factor on all
 $\sigma_{n,a}$ overestimated it by about 6\% on both the real example and the
-simulation, worse than the variogram estimate of \S\ref{sec:uncertainty}.
+simulation, worse than the variogram estimate of \S\ref{sec:uncertainty}. Weakening GEB's prior (structure
+covariance $\lambda C$ with $\lambda=10,100,10^4$, i.e.\ towards no prior) shrank the
+corrections towards zero, with or without calibration (real example: error
+reduction 14\%, 3\%, 0\%): without a prior a single trace carries no
+information about which of its localizations is off. The prior-free
+alternative is LEAR itself, which uses only the pairwise variance constraints
+and relies on its zero start and $\sigma$-scaled steps in place of a prior.
 
 \begin{figure}[h]
 \centering
