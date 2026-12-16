@@ -176,7 +176,16 @@ corrections towards zero, with or without calibration (real example: error
 reduction 14\%, 3\%, 0\%). The likelihood (the error model, with every
 $\sigma_{n,a}$) was unchanged; what was removed is the distribution of true,
 error-free structures that GEB estimates from all traces, and without it a
-trace carries no information about which of its localizations is off. The prior-free
+trace carries no information about which of its localizations is off. An
+empirical prior by deconvolution was also tried: the distribution of true
+structures fitted as a mixture of $K$ Gaussian components with each
+localization's known error removed (extreme deconvolution by EM, components
+shrunk 30\% toward $C$), alone and combined with the per-cell compaction grid.
+With $K=4$ or 8 it squeezed distances less than GEB (spread 0.80 vs 0.73) but
+did not lower the error; with the compaction grid it came within 0.2
+percentage points of \texttt{gebm}, \texttt{gebc} and the hybrid on all four
+data sets (real example, hybrid 24.9\% vs 24.8\%). With about 1400 traces the
+data support little structure beyond a Gaussian with a per-cell scale. The prior-free
 alternative is LEAR itself, which uses only the pairwise variance constraints
 and relies on its zero start and $\sigma$-scaled steps in place of a prior.
 

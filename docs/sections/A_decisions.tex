@@ -138,3 +138,13 @@ so the default objective is unchanged.}
 {Ignoring the correlation (previous behaviour); a joint fit of all scales
 (D015).}
 
+\decision{D017}{2026-12-16}{Empirical (deconvolved) prior: tried, not added}
+{A Gaussian-mixture prior fitted by extreme deconvolution (known per-localization
+errors removed), with and without the per-cell compaction grid, was benchmarked
+and not added to the package.}
+{Asked by the owner (define the distribution empirically by deconvolution). It
+matched the scale-mixture GEB to within 0.2 percentage points on all four data
+sets and costs about ten times longer; no gain to justify another method.}
+{Adding it as \texttt{gebx}; a fully nonparametric prior (needs far more traces
+than the 1390 in the example for 40 loci).}
+
