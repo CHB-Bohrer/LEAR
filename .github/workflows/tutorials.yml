@@ -1,0 +1,23 @@
+name: tutorial movies
+on:
+  push:
+    branches: [main]
+    paths: ["tutorials/*.yaml", "tools/make_tutorial.py", "docs/figures/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  movies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install pyyaml matplotlib numpy edge-tts
+      - run: python tools/make_tutorial.py --all
+      - name: Publish to the tutorials-latest release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete tutorials-latest -y --cleanup-tag || true
+          gh release create tutorials-latest tutorials/out/* --title "Tutorials (latest)" --notes "Built from ${GITHUB_SHA::7}" --latest=false

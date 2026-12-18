@@ -1,0 +1,44 @@
+\section{Ground-truth recovery}\label{sec:recovery}
+% Code: src/lear/simulate.py, src/lear/metrics.py, src/lear/solvers/**   Check: ground_truth_recovery
+
+\paragraph{Simulation.} \texttt{lear.simulate} draws confined Gaussian chains:
+the precision matrix is the chain's graph Laplacian with bond springs
+$1/b^2$, extra springs within domains, and a weak tether to the centre so that
+distant loci saturate. Each trace gets a random offset in the field of view;
+each localization gets its own $\sigma_{n,a}=\sigma\,e^{s g-s^2/2}$, $g\sim N(0,1)$,
+and is missing with probability $1-p_{\rm det}$.
+
+\paragraph{Metrics} (\texttt{lear.metrics}): mean absolute localization error;
+mean absolute error of locus-to-locus distances; contact-map error (mean over
+pairs of $|f_{\rm est}-f_{\rm true}|$, $f$ the fraction of traces closer than a
+threshold); and the median over pairs of
+$\operatorname{Var}[\hat d]/\operatorname{Var}[d^{\rm true}]$.
+
+\subsection{Validation}\label{sec:recovery-validation}
+$\GroundTruthRecoveryTraces$ traces of $\GroundTruthRecoveryLoci$ loci in 3-D
+with two domains, $\sigma=\GroundTruthRecoverySigma$\,nm, spread
+$s=\GroundTruthRecoverySpread$ (Fig.~\ref{fig:recovery}). The localization
+error drops from \GroundTruthRecoveryRawMae\,nm to
+\GroundTruthRecoverySignMae\,nm (sign) and \GroundTruthRecoveryGebMae\,nm (GEB).
+The contact-map error drops from \GroundTruthRecoveryRawContact{} to
+\GroundTruthRecoverySignContact{} (sign) and \GroundTruthRecoveryGebContact{} (GEB);
+distance spread relative to truth: raw \GroundTruthRecoveryRawVar, sign
+\GroundTruthRecoverySignVar, GEB \GroundTruthRecoveryGebVar. GEB's reported
+posterior $\sigma$ is calibrated: the standardized errors have standard
+deviation \GroundTruthRecoveryZSd.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/ground_truth_recovery.pdf}{\includegraphics[width=\linewidth]{ground_truth_recovery}}{\fbox{figure not yet generated}}
+\caption{\textbf{Left:} mean 3-D distance versus genomic separation (error bars:
+two bootstrap standard deviations over traces). \textbf{Right:} contact maps
+($<\GroundTruthRecoveryThresh$\,nm). Pass: sign's distance spread within
+\GroundTruthRecoveryTolVar\% of the truth, its contact error below
+\GroundTruthRecoveryMaxContactFrac{} of the raw one, and GEB z-score s.d.
+within \GroundTruthRecoveryTolZ{} of 1. Result: \GroundTruthRecoveryStatus.}
+\label{fig:recovery}
+\end{figure}
+
+\why{Recovering a known structure end-to-end is the test that matters: each
+component can be right and the pipeline still biased. The simulation includes
+missing data, uneven errors and domains because real data have all three.}

@@ -1,0 +1,22 @@
+\section{Change log}\label{app:changelog}
+% One line per documentation update: date, commit, what changed in the code and why.
+\begin{itemize}
+\item \textbf{2026-12-13} (\texttt{pkg}) Python package \texttt{lear}: loaders,
+six solvers, per-localization uncertainty, $\sigma$ estimation, GPU via
+PyTorch, simulator, metrics, CLI, tests; design document and six validation
+checks. Requested by the owner (make LEAR fully functional, per-localization
+uncertainty, compare optimizers, GPU, tutorial).
+\item 2026-12-14: non-gradient approaches benchmarked on three data sets;
+added calibrated GEB (\texttt{gebc}), random-search ensembles
+(\texttt{n\_runs}) and the \texttt{new\_solvers} check. Requested by the owner
+(try approaches other than gradients).
+\item 2026-12-14: tried estimating sigma from the mixture likelihood (overestimates 6\%, not adopted).
+\item 2026-12-14: scale-mixture GEB (\texttt{gebm}, EM over a per-cell
+compaction), \texttt{gebc} built on it, the \texttt{hybrid} method, a
+compaction spread in the simulator, GEB family on the GPU, hybrid in the GPU
+timing check. Requested by the owner (keep trying new approaches).
+\item 2026-12-14: calibration weights each pair by its precision (owner's question about using every pair).
+\item 2026-12-15: pairs sharing a locus are treated as correlated in the calibration (GLS) and optionally in the LEAR objective (owner's question).
+\item 2026-12-15: tried GEB with a weakened or no prior (owner's question): corrections vanish; recorded under tried and not adopted.
+\item 2026-12-16: tried an empirical prior by deconvolution (Gaussian mixture, extreme deconvolution): matches the scale mixture, not added (owner's question).
+\end{itemize}

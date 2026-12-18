@@ -1,0 +1,221 @@
+\section{Solvers}\label{sec:solvers}
+% Code: src/lear/solvers/**, src/lear/backend.py   Checks: original_equivalence, solver_benchmark, gpu_scaling
+
+\subsection{Greedy random search (the original)}\label{sec:greedy}
+Pick a random trace, move its correction by $\pm\sigma/40$, keep the move if
+$\ell_a$ increases, and stop after $10N$ failed tries in a row. \texttt{lear}
+runs this for every target simultaneously (one proposal per target per
+iteration) and updates the sums $\sum d$ and $\sum d^2$ of each pair
+incrementally, so a proposal costs $O(L)$ instead of $O(NL)$.
+
+\subsection{Sign descent (default)}
+Every correction moves at once by $\eta\,\sigma_{n,a}\operatorname{sign}(\partial\ell/\partial\delta_{n,a})$;
+when the objective gets worse the step is undone and $\eta$ halved, until
+$\eta<\eta_0/64$ ($\eta_0=0.025$). This is the parallel, deterministic analogue
+of the original fixed-size moves~\cite{bernstein2018}. One iteration is a few
+tensor reductions over an $N\times L\times 2w$ array, which is what GPUs do best.
+
+\subsection{Adam, L-BFGS and joint}
+Adam~\cite{kingma2015} and L-BFGS minimize the same objective with adaptive or
+quasi-Newton steps. The joint variant corrects all loci together: the
+displacement becomes $d_{aj}+\delta_a-\delta_j$ and is matched to the
+\emph{true} variance $\operatorname{Var}-\overline{\sigma_a^2}-\overline{\sigma_j^2}$.
+
+\subsection{Gaussian empirical Bayes (GEB)}
+A different idea: model each trace's true positions as multivariate normal
+over loci, $x_n=c_n\mathbf 1+y_n+e_n$, $y_n\sim N(\mu,C)$,
+$e_n\sim N(0,S_n)$, $S_n=\operatorname{diag}(\sigma^2_{n,\cdot})$, with a flat
+prior on the trace offset $c_n$. $C$ is estimated from the data: the variogram
+$\gamma_{ij}=\tfrac12(\operatorname{Var}[d_{ij}]-\overline{\sigma_i^2}-\overline{\sigma_j^2})$,
+double-centered, $C=-P\gamma P$ with $P=I-\mathbf 1\mathbf 1^\top/L$. The
+corrected positions are the posterior mean
+$\hat y_n=\mu+C_{\cdot o}(C_{oo}+S_{n,oo})^{-1}(x_{n,o}-\mu_o-\bar c_n)$ over the
+localized loci $o$, computed as one batched linear solve. It also returns the
+posterior standard deviation of every corrected coordinate and can impute
+missing loci.
+
+\why{GEB minimizes the mean squared error when its Gaussian model holds, and
+needs no iterations. But a posterior mean shrinks: corrected distances spread
+less than the true ones, which biases contact frequencies. The LEAR objective
+matches the spread by construction. Both are offered; the benchmark decides
+which to use for which question.}
+
+\subsection{Validation: which optimizer?}\label{sec:solver-validation}
+On the example data (Fig.~\ref{fig:bench}) sign descent reaches
+\SolverBenchmarkSignMae\,nm (\SolverBenchmarkSignRed\% reduction) with
+contact-map error \SolverBenchmarkSignContact{} in \SolverBenchmarkSignSec\,s on
+the \SolverBenchmarkDevice; the original script reached
+\SolverBenchmarkOriginalMae\,nm and \SolverBenchmarkOriginalContact{} in about
+an hour. Adam (\SolverBenchmarkAdamMae\,nm) and joint
+(\SolverBenchmarkJointMae\,nm) are close; L-BFGS converges to a different
+maximizer with a worse contact map (\SolverBenchmarkLbfgsContact). GEB has the
+lowest localization error (\SolverBenchmarkGebMae\,nm) but distances spread to
+only \SolverBenchmarkGebVar{} of the truth and its contact map is worse
+(\SolverBenchmarkGebContact). Result: \SolverBenchmarkStatus.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/solver_benchmark.pdf}{\includegraphics[width=\linewidth]{solver_benchmark}}{\fbox{figure not yet generated}}
+\caption{All solvers on the example data ($\sigma=100$\,nm). Pass requires the
+default (\SolverBenchmarkDefault) to match the original within
+\SolverBenchmarkTolMae\,nm and \SolverBenchmarkTolContact{} contact error and to
+be at least \SolverBenchmarkMinSpeedup$\times$ faster. Result: \SolverBenchmarkStatus.}
+\label{fig:bench}
+\end{figure}
+
+\why{Sign descent is the default because it is at least as accurate as the
+original on every metric, deterministic, and parallel (GPU). Its small,
+equal-size steps from zero mimic the implicit regularization of the original
+search, which is why it lands on a better-behaved maximizer than L-BFGS.}
+
+\subsection{Beyond gradients: scale-mixture GEB, calibration and a hybrid}\label{sec:new-solvers}
+Several approaches that do not descend the LEAR objective were tried on four
+data sets with known truth: the real example, the same truth with
+per-localization errors spread log-normally (spread 0.6), a 1-D simulation
+with domains, and the same simulation with per-cell compaction spread 0.4
+(Fig.~\ref{fig:new}).
+
+\paragraph{Why GEB transfers poorly to real data.} Plain GEB assumes every
+cell's structure comes from one Gaussian. In the real example the overall size
+of a trace (root-mean-square step between neighbouring loci) varies between
+cells with a coefficient of variation of about 0.39, against 0.16 in the
+simulation, and the sizes of the two halves of a trace are correlated (0.25
+vs 0.02): some cells are compact throughout, others open. One Gaussian
+averages over these states.
+
+\paragraph{Scale-mixture GEB (\texttt{gebm}).} Each trace gets its own
+compaction factor $s_n$: its structure is $s_n y_n$ with $y_n\sim N(0,C)$. The
+factor gets a discrete prior on a geometric grid $s_1,\dots,s_K$ ($K=17$,
+$0.3$ to $3$) with weights $\pi_k$ fitted by expectation-maximization,
+\begin{equation}
+r_{nk}\propto\pi_k\,N\!\left(x_{n,o};\ \mu_o,\ s_k^2C_{oo}+S_{n,oo}\right),\qquad
+\pi_k=\frac1n\sum_n r_{nk},
+\end{equation}
+where $o$ are the loci localized in trace $n$. The posterior mean is
+$\sum_k r_{nk}\hat y_{n}^{(k)}$, the responsibility-weighted average of the
+$K$ Gaussian posterior means, and the posterior variance adds the spread
+between them. On the real example the fitted weights spread over scales 0.6 to
+2; on the plain simulation they concentrate near 1. \texttt{gebm} lowers the
+error below GEB on every data set (real: \NewSolversRealGebmRed\% vs
+\NewSolversRealGebRed\%) and its posterior $\sigma$ stays calibrated, but like
+GEB it shrinks distances.
+
+\why{Exact posterior moments are available in closed form for this model, so
+MCMC or Gibbs sampling would only approximate the same numbers more slowly.}
+
+\paragraph{Calibrated GEB (\texttt{gebc}).} The scale-mixture correction
+$\Delta_{n,a}=\hat y_{n,a}-x_{n,a}$ already weighs every localization by its own
+error. Calibration keeps this direction and chooses one scale $\kappa_a\ge 0$
+per locus by LEAR's own criterion,
+\begin{equation}
+\kappa_a=\arg\min_\kappa\sum_{j}\tau_{aj}^{-2}\bigl(V_{aj}+2\kappa\,\mathrm{Cov}(d_{aj},\Delta_a)+\kappa^2\mathrm{Var}(\Delta_a)-\mu_{aj}\bigr)^2,
+\end{equation}
+where $V_{aj}=\mathrm{Var}(d_{aj})$ and all moments run over traces with both
+loci localized: a quartic in one variable, solved on a grid in $[0,2]$. Every
+partner $j$ within the window gives one estimate of the right size; the weight
+$\tau_{aj}^{-2}\approx c_{aj}/(2V_{aj}^2)$, with $c_{aj}$ the number of shared
+traces, is the inverse sampling variance of that pair's target, so precise
+pairs (many traces, short distances) count more.
+All pairs of locus $a$ contain the same localizations of $a$, so their
+estimates are correlated and are not independent pieces of evidence. The pairs
+are therefore combined by generalized least squares,
+$\kappa_a=\arg\min_\kappa r(\kappa)^\top\Sigma^{-1}r(\kappa)$, with
+$r_j(\kappa)$ the residual above and
+$\Sigma_{jk}\approx 2\,\mathrm{Cov}(d_{aj},d_{ak})^2\,c_{jk}/(c_{aj}c_{ak})$ the
+covariance of two sample variances over overlapping traces ($c_{jk}$ traces
+with $a$, $j$ and $k$ all localized), plus a ridge of 5\% of its mean diagonal.
+Its diagonal is the weight above; a group of strongly correlated pairs now
+counts roughly as one estimate.
+
+\why{Equal weights let the noisy far pairs dominate; weighting, and then the
+pair covariance, each improved error and contact map slightly on all four
+data sets. Neither closes the gap to sign descent on the real example, so the
+gap is not double-counted evidence: calibration fixes only the size of each
+locus's correction, while its direction comes from a Gaussian structure model
+that fits real chromatin less well than the simulations. Fitting all pairs jointly,
+with both loci of each pair corrected ($L(L-1)/2$ equations for $L$ scales),
+was tried and rejected: the Bayesian corrections vary smoothly along the
+chain, so a pair constrains mostly the difference of two scales, and the joint
+fit depended on its starting point (started at 1 on the simulation it barely moved, leaving the
+distance spread at 0.70).} The
+distance spread stays near the truth on all sets (real \NewSolversRealGebcVar,
+simulation \NewSolversSimGebcVar). On the simulations \texttt{gebc} beats sign
+descent on both error and contact map (\NewSolversSimGebcRed\% vs
+\NewSolversSimSignRed\%, \NewSolversSimGebcContact{} vs
+\NewSolversSimSignContact); on the real example it is slightly worse
+(\NewSolversRealGebcRed\% vs \NewSolversRealSignRed\%).
+
+\paragraph{Hybrid (\texttt{hybrid}).} Averaging the sign-descent and
+calibrated-GEB corrections with equal weight combines a model-free estimate
+with a model-based one whose errors are only partly shared. It beats sign
+descent on error on every data set (real \NewSolversRealHybridRed\% vs
+\NewSolversRealSignRed\%, varied errors \NewSolversSpreadHybridRed\% vs
+\NewSolversSpreadSignRed\%, simulation \NewSolversSimHybridRed\% vs
+\NewSolversSimSignRed\%) with contact-map errors within \NewSolversTolContact{}
+of sign's (real \NewSolversRealHybridContact{} vs \NewSolversRealSignContact).
+The weight 0.5 was not tuned per data set; weights 0.3 to 0.7 change the
+error by about one percentage point.
+
+\paragraph{Ensembles of the random search (\texttt{n\_runs}).} Averaging
+$k$ independent runs of the original search improves it slightly
+(\NewSolversRealGreedyEnsRed\% with $k=\NewSolversEnsemble$ vs
+\NewSolversRealGreedyRed\% for one run) at $k$ times the cost.
+
+\paragraph{Tried and not adopted.} A closed-form linear estimator that
+matches each corrected locus's variance (exact under one Gaussian) was the best
+on the simulation but over-corrected the real data with large partner windows
+(spread 1.5). Averaging sign-descent runs from random starts shrank distances
+like GEB. Simulated annealing on the LEAR objective was not pursued: the
+objective constrains only variances, so its maximizers form a large flat set,
+and averaging over it is what the ensembles measure. Estimating $\sigma$ by
+maximizing the scale-mixture likelihood over a common factor on all
+$\sigma_{n,a}$ overestimated it by about 6\% on both the real example and the
+simulation, worse than the variogram estimate of \S\ref{sec:uncertainty}. Weakening GEB's prior (structure
+covariance $\lambda C$ with $\lambda=10,100,10^4$, i.e.\ towards no prior) shrank the
+corrections towards zero, with or without calibration (real example: error
+reduction 14\%, 3\%, 0\%). The likelihood (the error model, with every
+$\sigma_{n,a}$) was unchanged; what was removed is the distribution of true,
+error-free structures that GEB estimates from all traces, and without it a
+trace carries no information about which of its localizations is off. An
+empirical prior by deconvolution was also tried: the distribution of true
+structures fitted as a mixture of $K$ Gaussian components with each
+localization's known error removed (extreme deconvolution by EM, components
+shrunk 30\% toward $C$), alone and combined with the per-cell compaction grid.
+With $K=4$ or 8 it squeezed distances less than GEB (spread 0.80 vs 0.73) but
+did not lower the error; with the compaction grid it came within 0.2
+percentage points of \texttt{gebm}, \texttt{gebc} and the hybrid on all four
+data sets (real example, hybrid 24.9\% vs 24.8\%). With about 1400 traces the
+data support little structure beyond a Gaussian with a per-cell scale. The prior-free
+alternative is LEAR itself, which uses only the pairwise variance constraints
+and relies on its zero start and $\sigma$-scaled steps in place of a prior.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/new_solvers.pdf}{\includegraphics[width=\linewidth]{new_solvers}}{\fbox{figure not yet generated}}
+\caption{Non-gradient approaches on four data sets. Pass requires calibrated
+GEB to keep the distance spread within \NewSolversVarTol{} of 1 everywhere, and
+the hybrid to beat sign descent on error everywhere with a contact-map error
+no worse than sign's + \NewSolversTolContact. Result: \NewSolversStatus.}
+\label{fig:new}
+\end{figure}
+
+\subsection{GPU}\label{sec:gpu}
+The PyTorch solvers run on CUDA, Apple MPS or CPU (\texttt{device="auto"}
+picks in that order); float32 on GPUs, float64 on CPU. All inputs are
+differences between loci, never raw stage coordinates, so float32 is ample.
+Large data sets are processed in chunks of target loci to bound memory. On this
+machine (\GpuScalingDevice) the largest test, $\GpuScalingBigN$ traces $\times$
+$\GpuScalingBigL$ loci, took \GpuScalingBigCpu\,s on the CPU; GPU time:
+\GpuScalingBigGpu{} (GPU seen: \GpuScalingHasGpu). The hybrid took
+\GpuScalingBigHybCpu\,s on the CPU and \GpuScalingBigHybGpu{} on the GPU; on a
+CUDA device the GEB family runs as batched PyTorch solves (identical to the
+NumPy path to $10^{-10}$\,nm on the CPU). Run
+\texttt{python validation/run.py gpu\_scaling} on a GPU machine to fill this in.
+Result: \GpuScalingStatus.
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/gpu_scaling.pdf}{\includegraphics[width=0.5\linewidth]{gpu_scaling}}{\fbox{figure not yet generated}}
+\caption{Run time versus data size.}
+\label{fig:gpu}
+\end{figure}

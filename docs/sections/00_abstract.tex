@@ -1,0 +1,16 @@
+\begin{abstract}
+Chromatin tracing measures the positions of many genomic loci in each cell, and
+every position carries a localization error comparable to the distances being
+studied. LEAR reduces that error after the fact: across many traces, the error
+of one locus inflates the variance of its displacement to \emph{every} other
+locus in the same way, so a per-trace correction that removes exactly that
+excess variance removes part of the error itself. This document explains how
+the \texttt{lear} Python package implements the method, why it is built this
+way, and shows that it works: it reproduces the original 2023 script on its
+example data, a new sign-descent solver beats it while running about a
+thousand times faster, per-localization uncertainties improve the correction
+substantially when spots differ in precision, and known structures are
+recovered from simulated data. Each section corresponds to one module
+(\texttt{docmap.yaml}); every number in a validation section is written by the
+validation scripts. Appendix~\ref{app:decisions} records the design decisions.
+\end{abstract}

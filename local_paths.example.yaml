@@ -1,0 +1,3 @@
+# Copy to local_paths.yaml (not committed: the path differs on each computer).
+# Large data lives in Dropbox, outside git. Code reads the location from here.
+data_root: "~/Dropbox/Projects/LEAR"   # contains data/ and results_raw/

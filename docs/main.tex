@@ -1,0 +1,32 @@
+\documentclass[11pt]{article}
+\input{preamble}
+% Every generated result file is loaded here; a missing one just shows "??".
+\IfFileExists{generated/original_equivalence.tex}{\input{generated/original_equivalence.tex}}{}
+\IfFileExists{generated/solver_benchmark.tex}{\input{generated/solver_benchmark.tex}}{}
+\IfFileExists{generated/new_solvers.tex}{\input{generated/new_solvers.tex}}{}
+\IfFileExists{generated/per_localization_uncertainty.tex}{\input{generated/per_localization_uncertainty.tex}}{}
+\IfFileExists{generated/sigma_robustness.tex}{\input{generated/sigma_robustness.tex}}{}
+\IfFileExists{generated/ground_truth_recovery.tex}{\input{generated/ground_truth_recovery.tex}}{}
+\IfFileExists{generated/gpu_scaling.tex}{\input{generated/gpu_scaling.tex}}{}
+\IfFileExists{generated/build_info.tex}{\input{generated/build_info.tex}}{}
+
+\title{LEAR: Localization Error Reduction for Multi-Loci Microscopy:\\ Internal Design and Validation}
+\author{Christopher H. Bohrer\\ \small Department of Physics, The Ohio State University}
+\date{\small Documented commit \texttt{\DocCommit} \quad\textbullet\quad Built \DocDate}
+
+\begin{document}
+\maketitle
+\input{sections/00_abstract}
+\input{sections/00_status}
+\input{sections/01_overview}
+\input{sections/02_data}
+\input{sections/03_objective}
+\input{sections/04_solvers}
+\input{sections/05_uncertainty}
+\input{sections/06_recovery}
+\appendix
+\input{sections/A_decisions}
+\input{sections/B_changelog}
+\bibliographystyle{unsrt}
+\bibliography{refs}
+\end{document}

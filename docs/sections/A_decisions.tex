@@ -1,0 +1,150 @@
+\section{Design decisions}\label{app:decisions}
+% Append-only. Newest last. Never delete a record: if reversed, add a new one
+% that says "Supersedes D00x".
+% D003-D010 were made by Claude on 2026-12-13 while the owner was away; marked for review.
+
+\decision{D001}{2026-12-13}{Documentation lives in the repo as modular LaTeX}
+{The internal-design document is a LaTeX paper in \texttt{docs/}, one file per
+module, mapped to code by \texttt{docmap.yaml}.}
+{Keeps the explanation versioned with the code it describes; a change to one
+module touches one file.}
+{A single monolithic document; a wiki (drifts from the code).}
+
+\decision{D002}{2026-12-13}{Validation numbers are generated, never typed}
+{Each check writes \texttt{docs/generated/<check>.tex} macros and a figure.}
+{Numbers in the paper can never disagree with the code that produced them.}
+{Pasting results by hand.}
+
+\decision{D003}{2026-12-13}{A pip-installable package replaces the edit-and-run script}
+{\texttt{src/lear} with \texttt{lear.correct()} and a \texttt{lear} command;
+the original script and notebook are kept unchanged in \texttt{legacy/}.}
+{The owner asked for the project to be fully functional; the script required
+editing paths and parameters, a ground truth to run at all (it referenced
+\texttt{Distancest} without one), and about an hour per data set.}
+{Patching the script in place (keeps the per-locus cluster workflow and
+hard-coded paths).}
+
+\decision{D004}{2026-12-13}{Keep the original objective; derive $\tau$ in closed form}
+{The variance-matching likelihood is unchanged; its uncertainty $\tau$ uses
+the analytic variance instead of 500 Monte Carlo draws.}
+{Same quantity (tested), exact with per-localization $\sigma$, no randomness.}
+{Monte Carlo $\tau$; a bootstrap over traces (noted as a possibility in the
+original comments, not tried yet).}
+
+\decision{D005}{2026-12-13}{Sign descent is the default solver}
+{\texttt{method="sign"}; \texttt{greedy} remains as the faithful original.}
+{Benchmark (\S\ref{sec:solver-validation}): as accurate as or better than the
+original on error and contact map, deterministic, GPU-parallel, seconds.}
+{Adam (slightly worse), L-BFGS (worse contact map: converges to a different
+maximizer), joint (no gain), greedy (sequential; cannot use a GPU).}
+
+\decision{D006}{2026-12-13}{Per-localization uncertainty enters as step scaling}
+{Corrections are parameterized as $\delta=\sigma z$, and targets/uncertainties
+use per-localization $\sigma^2$.}
+{Using per-localization $\sigma$ only in the targets gave no gain; scaling the
+moves by each spot's $\sigma$ raised the error reduction from 16\% to 26\% at
+spread 0.6 (\S\ref{sec:unc-validation}).}
+{An explicit Gaussian penalty $\lambda\sum\delta^2/\sigma^2$ added to the
+objective (every $\lambda>0$ tried made the homogeneous case worse).}
+
+\decision{D007}{2026-12-13}{Offer Gaussian empirical Bayes as a second family, not the default}
+{\texttt{method="geb"}: posterior mean with posterior $\sigma$ and optional imputation.}
+{It has the lowest per-localization error and calibrated uncertainties, but it
+shrinks distances and doubles the contact-map error; the right choice depends
+on the question (positions versus distance statistics).}
+{Making it the default; a covariance-matched variant (correct spread, but worse
+than LEAR on both error and contacts); GEB followed by LEAR re-inflation (worse
+contacts); Bayesian contact maps from the Gaussian posterior (worse contacts:
+the structure is not Gaussian).}
+
+\decision{D008}{2026-12-13}{PyTorch for the GPU}
+{The iterative solvers are written once in PyTorch and run on CUDA, MPS or CPU;
+float32 on GPUs.}
+{One code path for all hardware; autograd gives exact gradients; widely
+installed. Inputs are inter-locus differences, so float32 is precise enough.}
+{CuPy (no autograd, NVIDIA only); JAX (harder install on Windows).}
+
+\decision{D009}{2026-12-13}{Estimate $\sigma$ from the two nearest separations}
+{$\hat\sigma^2=2\gamma(1)-\gamma(2)$, with a bootstrap interval.}
+{Recovers 100.9\,nm on the example (true 100) and within a few nm on
+simulations; errs high, which the user guide prefers.}
+{A power-law fit of the variogram over 8 separations (returned 0 on the real
+data, whose variogram bends sharply); three-point quadratic extrapolation
+(77\,nm on the example).}
+
+\decision{D010}{2026-12-13}{Ship the example data inside the package}
+{\texttt{src/lear/examples/huang2021\_x\_sigma100.npz} (0.8\,MB): observed,
+truth and the original script's output.}
+{Tests, checks and the tutorial run anywhere with no download, and the
+original's output is the reference for D005.}
+{Reading the zip at run time (slow; 1390 small files).}
+
+\decision{D011}{2026-12-14}{Add calibrated GEB as an option, keep sign descent the default}
+{New method \texttt{gebc}: GEB's correction direction, scaled per locus to the
+LEAR variance target. Default stays \texttt{sign}. (Made while the owner was
+away; for review.)}
+{\texttt{gebc} wins on the Gaussian simulation (error and contact map) and is
+the fastest method that keeps distances unshrunk, but it is worse than sign
+descent on the real example, which is the case that matters most.}
+{Making \texttt{gebc} the default; a variance-matched linear estimator
+(over-corrects real data); MCMC/annealing on the LEAR objective (flat set of
+maximizers).}
+
+\decision{D012}{2026-12-14}{Ensembles of the random search as an option, not a default}
+{\texttt{n\_runs=k} for \texttt{greedy} averages $k$ independent runs. Default 1.
+(Made while the owner was away; for review.)}
+{Consistently a little better than one run and than sign descent, but $k$
+times slower; the gain is too small to change the default.}
+{Ensembles of sign descent from random starts (shrink distances like GEB).}
+
+\decision{D013}{2026-12-14}{A per-cell compaction scale in GEB (scale mixture, EM)}
+{New method \texttt{gebm}; \texttt{gebc} now takes its direction from
+\texttt{gebm} (\texttt{mixture=False} restores plain GEB). Scale grid 0.3--3,
+17 points, weights by EM. (Made while the owner was away; for review.)}
+{Real traces vary in overall compaction far more than one Gaussian allows
+(CV 0.39 vs 0.16 in the simulation); the mixture lowers the error on every
+data set and brought \texttt{gebc} close to sign descent on the real data.}
+{Fitting a per-trace scale by maximum likelihood (overfits short traces);
+a full Gaussian mixture over structures (many more parameters).}
+
+\decision{D014}{2026-12-14}{Add the hybrid method; keep sign descent the default}
+{\texttt{hybrid} = 0.5 sign + 0.5 calibrated GEB. Not the default yet.
+(Made while the owner was away; for review: it is the candidate for a new default.)}
+{Best error on every data set with contact maps within 0.002 of sign's, but
+on the real example its contact map is slightly worse (by about 0.0007), it
+needs both solvers, and changing the default changes users' results.}
+{Tuning the weight per data set (needs ground truth); calibrating the blended
+direction again (no better).}
+
+\decision{D015}{2026-12-14}{Weight the pairs in the calibration by their precision}
+{Each partner's target is weighted by $c_{aj}/(2V_{aj}^2)$; one scale per locus.}
+{Asked by the owner whether every pair's estimate is used. Each pair within
+the window already contributed, but with equal weights; precision weights
+gave a small gain on all four data sets.}
+{A joint fit of all scales over all pairs with both loci corrected (result
+depends on the starting point).}
+
+\decision{D016}{2026-12-15}{Account for pairs sharing a locus}
+{Calibration combines the pair estimates of a locus by generalized least
+squares with their full covariance (default on). The LEAR objective of the
+gradient solvers gets the same option (\texttt{pair\_covariance=True}, inverse
+covariance from \texttt{lear.moments.pair\_precision}, the off-diagonal
+extension of $\tau^2$), default off.}
+{Asked by the owner: every pair of a target shares that target's errors, so
+treating pairs as independent double-counts evidence. For calibration the
+covariance gave a small gain on all four data sets. For sign descent it helped
+on the simulations but was worse on the real example (contact map and error),
+so the default objective is unchanged.}
+{Ignoring the correlation (previous behaviour); a joint fit of all scales
+(D015).}
+
+\decision{D017}{2026-12-16}{Empirical (deconvolved) prior: tried, not added}
+{A Gaussian-mixture prior fitted by extreme deconvolution (known per-localization
+errors removed), with and without the per-cell compaction grid, was benchmarked
+and not added to the package.}
+{Asked by the owner (define the distribution empirically by deconvolution). It
+matched the scale-mixture GEB to within 0.2 percentage points on all four data
+sets and costs about ten times longer; no gain to justify another method.}
+{Adding it as \texttt{gebx}; a fully nonparametric prior (needs far more traces
+than the 1390 in the example for 40 loci).}
+
