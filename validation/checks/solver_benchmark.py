@@ -36,7 +36,7 @@ def run(docs):
           and ORIGINAL_SECONDS / d["seconds"] >= MIN_SPEEDUP)
 
     names = ["raw", "original"] + METHODS
-    fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.6))
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 3.2))
     y = np.arange(len(names))[::-1]
     for k, (key, xl) in enumerate([("mae", "mean |error| (nm)"), ("contact_error", "contact-map error"),
                                     ("variance_ratio", "distance spread / true")]):
@@ -44,10 +44,11 @@ def run(docs):
         ax[k].barh(y, vals, color=[COLORS.get(n, "#888") for n in names])
         ax[k].set(xlabel=xl)
         ax[k].set_yticks(y, [LABEL[n] for n in names] if k == 0 else [])
-        for yy, v in zip(y, vals):
-            ax[k].text(v, yy, f" {v:.3g}", va="center", fontsize=6)
+        for yy, v in zip(y, vals):   # value at the bar's end; on the spread panel, past the reference line at 1
+            xt = max(v, 1.0) + 0.015 if k == 2 else v
+            ax[k].text(xt, yy, f" {v:.3g}", va="center", ha="left", fontsize=6)
     ax[2].axvline(1, color="k", lw=0.8, ls="--")
-    ax[0].set_xlim(40, 85); ax[2].set_xlim(0.6, 1.65)
+    ax[0].set_xlim(40, 85); ax[2].set_xlim(0.6, 1.75)
     fig.tight_layout()
     save(fig, docs, "solver_benchmark")
 
