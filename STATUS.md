@@ -1,7 +1,7 @@
 # Status
 
 **Project:** LEAR — localization error reduction for multi-loci microscopy, as a Python package with GPU support.
-**Updated:** 2026-12-14
+**Updated:** 2026-12-18
 
 ## Where things stand
 - `lear` package works end to end: loaders (original folders, CSV), nine solvers, per-localization sigma, sigma estimation, simulator, metrics, CLI. 20 tests pass.
@@ -24,6 +24,9 @@
 
 ## Waiting on the owner
 - Review and merge the two pull requests (LEAR, website).
+
+## Paths
+Paths come from `local_paths.yaml`; to relocate Dropbox folders, edit that file and run `python tools/paths.py --check`.
 
 ## Where to look
 - `README.md` — install and use; `docs/main.pdf` — how it works and validation

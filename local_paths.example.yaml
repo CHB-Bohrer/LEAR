@@ -1,3 +1,26 @@
-# Copy to local_paths.yaml (not committed: the path differs on each computer).
-# Large data lives in Dropbox, outside git. Code reads the location from here.
-data_root: "~/Dropbox/Projects/LEAR"   # contains data/ and results_raw/
+# Where this project's files live outside the repo, on this computer.
+# Copy to local_paths.yaml (gitignored: it differs per computer) and edit.
+# Code reads every outside location from here through tools/paths.py; nothing else
+# in the repo may hard-code one. After editing, run:  python tools/paths.py --check
+#
+# Values may refer to other keys with {key}. Forward slashes work on Windows too.
+
+# Dropbox itself.
+dropbox_root: "C:/Users/cbohr/Dropbox"
+
+# This project's Dropbox folder. To relocate the project, change THIS line only.
+project_dropbox: "{dropbox_root}/Projects/LEAR"
+
+# Subfolders of project_dropbox (leave as they are unless a folder lives elsewhere).
+data_dir: "{project_dropbox}/data"               # inputs, large data sets
+results_dir: "{project_dropbox}/results_raw"     # run outputs, scans, caches
+documents_dir: "{project_dropbox}/documents"     # paper, design-document PDF, tutorial movies, notes
+code_copy_dir: "{project_dropbox}/code"          # read-only code copy written by tools/sync_to_dropbox.py
+
+# Lab notebook entries for this project (stays outside the project folder).
+lab_notebook_dir: "{dropbox_root}/1 OSU Lab/Lab_Notebook/projects/lear"
+
+# Locations `python tools/paths.py --check` insists on (exit code 1 if one is missing).
+# The project folders appear on first use (tools/sync_to_dropbox.py or data_dir()),
+# so they are optional until they hold something; add them here once they do.
+required: [dropbox_root, lab_notebook_dir]

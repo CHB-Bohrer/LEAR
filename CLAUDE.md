@@ -6,6 +6,13 @@ Example data ship in `src/lear/examples/` (0.8 MB). Larger data: `<Dropbox>/Proj
 Tests: `python -m pytest -q`. Checks: `python validation/run.py --ci` (about 4 min on CPU); `gpu_scaling` runs on the GPU machine.
 Tutorial: the interactive tour lives in the website repo (CHB-Bohrer/CHB-Bohrer.github.io, `tutorials/lear/`); the movie script is `tutorials/01_lear_quickstart.yaml`.
 
+## Paths
+Paths come from `local_paths.yaml` (repo root, gitignored; template `local_paths.example.yaml`),
+read only through `tools/paths.py`. Keys: `dropbox_root`, `project_dropbox`, `data_dir`,
+`results_dir`, `documents_dir`, `code_copy_dir`, `lab_notebook_dir`; the folder keys default to
+subfolders of `project_dropbox`. To relocate Dropbox folders, edit that file (usually only
+`project_dropbox`) and run `python tools/paths.py --check`. Never hard-code a path outside the repo.
+
 <!-- project-kit:core -->
 # Working rules for this repo
 
@@ -41,8 +48,8 @@ folder, create `<Dropbox>/Projects/<project name>/`, and write `local_paths.yaml
 only if Dropbox cannot be found. Never delete or overwrite anything in `data/`.
 The owner also wants a copy of the code in Dropbox: after each push, and after building a
 PDF, movie or book, run `python tools/sync_to_dropbox.py` (skip silently if
-`local_paths.yaml` is absent). It writes a clean `code/` copy, `documents/` and
-`history.bundle` beside the data folders. That copy is one-way; never edit it or work from it.
+`local_paths.yaml` is absent). It writes a clean code copy (`code_copy_dir`), built documents
+(`documents_dir`) and `history.bundle` (in `project_dropbox`). That copy is one-way; never edit it or work from it.
 
 ## Git: commit and push without asking
 The owner has asked that git updates just happen. After each completed unit of work
