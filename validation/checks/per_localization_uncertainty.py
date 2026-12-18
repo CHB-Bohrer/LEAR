@@ -51,6 +51,10 @@ def run(docs):
     ax[1].plot(mid, b, "o-", color=COLORS["raw"], ms=3, label="before")
     ax[1].plot(mid, a, "o-", color=COLORS["sign"], ms=3, label="after (sign, per-localization)")
     ax[1].set(xscale="log", xlabel="localization's own sigma (nm)", ylabel="mean |error| (nm)", title="s = 0.6")
+    from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
+    ax[1].xaxis.set_major_locator(FixedLocator([25, 50, 100, 200, 400]))
+    ax[1].xaxis.set_major_formatter(ScalarFormatter())
+    ax[1].xaxis.set_minor_locator(NullLocator())
     ax[1].legend(fontsize=6)
     fig.tight_layout()
     save(fig, docs, "per_localization_uncertainty")

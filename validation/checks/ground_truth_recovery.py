@@ -30,27 +30,30 @@ def run(docs):
                                domains=DOMAINS, detection=0.8, seed=SEED)
     r_s = lear.correct(obs, method="sign")
     r_g = lear.correct(obs, method="geb")
-    e = {k: lear.evaluate(x, truth, obs, THRESH) for k, x in (("raw", obs), ("sign", r_s.corrected), ("geb", r_g.corrected))}
+    r_h = lear.correct(obs, method="hybrid")
+    e = {k: lear.evaluate(x, truth, obs, THRESH) for k, x in (("raw", obs), ("sign", r_s.corrected), ("geb", r_g.corrected),
+                                                              ("hybrid", r_h.corrected))}
     z = (r_g.corrected.positions - truth.positions) / r_g.sigma_after
     zsd = float(np.nanstd(z))
     ok = (abs(e["sign"]["variance_ratio"] - 1) < TOL_VAR and
           e["sign"]["contact_error"] < MAX_CONTACT_FRAC * e["raw"]["contact_error"] and abs(zsd - 1) < TOL_Z)
 
     rng = np.random.default_rng(0)
-    fig, ax = plt.subplots(1, 4, figsize=(8.4, 2.5), gridspec_kw={"width_ratios": [1.3, 1, 1, 1]})
+    fig, ax = plt.subplots(1, 6, figsize=(9.6, 2.5), gridspec_kw={"width_ratios": [1.5, 1, 1, 1, 1, 0.06]})
     s = np.arange(1, N_LOCI)
     for t, lab, c in ((truth, "truth", "k"), (obs, "raw", COLORS["raw"]), (r_s.corrected, "LEAR (sign)", COLORS["sign"]),
-                      (r_g.corrected, "Gaussian EB", COLORS["geb"])):
+                      (r_g.corrected, "Gaussian EB", COLORS["geb"]), (r_h.corrected, "hybrid", COLORS["hybrid"])):
         m = mean_dist_by_sep(t)
         bs = np.array([mean_dist_by_sep(t, rng.integers(0, N_TRACES, N_TRACES)) for _ in range(BOOT // 5)])
         ax[0].errorbar(s, m, yerr=2 * bs.std(0), color=c, lw=1, label=lab, capsize=0, elinewidth=0.6)
     ax[0].set(xlabel="genomic separation (loci)", ylabel="mean 3-D distance (nm)")
     ax[0].legend(fontsize=6)
     for k, (t, ttl) in enumerate(((truth, "true"), (obs, f"raw (err {e['raw']['contact_error']:.3f})"),
-                                  (r_s.corrected, f"LEAR (err {e['sign']['contact_error']:.3f})"))):
+                                  (r_s.corrected, f"LEAR (err {e['sign']['contact_error']:.3f})"),
+                                  (r_h.corrected, f"hybrid (err {e['hybrid']['contact_error']:.3f})"))):
         im = ax[k + 1].imshow(lear.contact_frequency(t, THRESH), vmin=0, vmax=1, cmap="magma_r")
         ax[k + 1].set(title=ttl, xticks=[], yticks=[])
-    fig.colorbar(im, ax=ax[3], fraction=0.046, label=f"contact freq. (<{THRESH:.0f} nm)")
+    fig.colorbar(im, cax=ax[5], label=f"contact freq. (<{THRESH:.0f} nm)")
     fig.tight_layout()
     save(fig, docs, "ground_truth_recovery")
     return {"name": "ground_truth_recovery", "passed": bool(ok),
@@ -60,7 +63,9 @@ def run(docs):
             "params": {"n_traces": N_TRACES, "n_loci": N_LOCI, "sigma": SIGMA, "spread": SPREAD, "seed": SEED, "domains": DOMAINS},
             "macros": {"RawMae": fmt(e["raw"]["mae"]), "SignMae": fmt(e["sign"]["mae"]), "GebMae": fmt(e["geb"]["mae"]),
                        "RawContact": fmt(e["raw"]["contact_error"], 3), "SignContact": fmt(e["sign"]["contact_error"], 3),
-                       "GebContact": fmt(e["geb"]["contact_error"], 3), "SignVar": fmt(e["sign"]["variance_ratio"], 3),
+                       "GebContact": fmt(e["geb"]["contact_error"], 3),
+                       "HybridMae": fmt(e["hybrid"]["mae"]), "HybridContact": fmt(e["hybrid"]["contact_error"], 3),
+                       "HybridVar": fmt(e["hybrid"]["variance_ratio"], 3), "SignVar": fmt(e["sign"]["variance_ratio"], 3),
                        "GebVar": fmt(e["geb"]["variance_ratio"], 3), "RawVar": fmt(e["raw"]["variance_ratio"], 3),
                        "ZSd": fmt(zsd, 3), "Traces": N_TRACES, "Loci": N_LOCI, "Sigma": fmt(SIGMA, 0), "Spread": fmt(SPREAD),
                        "Thresh": fmt(THRESH, 0), "TolVar": fmt(100 * TOL_VAR, 0), "MaxContactFrac": fmt(MAX_CONTACT_FRAC),

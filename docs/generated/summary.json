@@ -19,9 +19,9 @@
   },
   "solver_benchmark": {
     "passed": true,
-    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 18.6s; sign: 60.8 nm / 0.024 / 3.4s; adam: 61.9 nm / 0.026 / 9.6s; lbfgs: 62.0 nm / 0.034 / 11.8s; joint: 62.1 nm / 0.026 / 12.0s; geb: 58.7 nm / 0.043 / 0.3s; gebm: 57.4 nm / 0.070 / 2.6s; gebc: 61.2 nm / 0.027 / 2.3s; hybrid: 60.0 nm / 0.024 / 6.4s",
-    "commit": "2c71d42",
-    "date": "2026-12-15",
+    "summary": "original: 61.3 nm / 0.024 / 3600.0s; greedy: 61.4 nm / 0.024 / 20.8s; sign: 60.8 nm / 0.024 / 4.7s; adam: 61.9 nm / 0.026 / 9.4s; lbfgs: 62.0 nm / 0.034 / 11.4s; joint: 62.1 nm / 0.026 / 11.8s; geb: 58.7 nm / 0.043 / 0.4s; gebm: 57.4 nm / 0.070 / 2.6s; gebc: 61.2 nm / 0.027 / 2.8s; hybrid: 60.0 nm / 0.024 / 5.6s",
+    "commit": "86e7410",
+    "date": "2026-12-18",
     "params": {
       "methods": [
         "greedy",
@@ -48,8 +48,8 @@
   "per_localization_uncertainty": {
     "passed": true,
     "summary": "sign: gain 0.0, 2.4, 10.4, 28.8 pts | geb: gain 0.0, 3.7, 12.6, 25.4 pts",
-    "commit": "f377b16",
-    "date": "2026-12-13",
+    "commit": "86e7410",
+    "date": "2026-12-18",
     "params": {
       "spreads": [
         0.0,
@@ -106,8 +106,8 @@
   "ground_truth_recovery": {
     "passed": true,
     "summary": "MAE raw 63.3 -> sign 37.6 / geb 31.0 nm; contact err 0.282 -> 0.041 / 0.082; spread 1.029; GEB z sd 1.070",
-    "commit": "f377b16",
-    "date": "2026-12-13",
+    "commit": "86e7410",
+    "date": "2026-12-18",
     "params": {
       "n_traces": 1500,
       "n_loci": 40,
