@@ -8,7 +8,7 @@
 - Default solver `sign` beats the original script on the example (60.8 vs 61.3 nm, contact error 0.024 vs 0.024); `greedy` reproduces the original exactly. `hybrid` is the candidate default (D014).
 - Per-localization sigma raises the error reduction from 16% to 26% when spot precision varies (spread 0.6).
 - Design document `docs/main.pdf` with 7 validation checks, all PASS; GPU timing not yet run on a GPU. Decisions D001-D018.
-- Tutorials: the interactive tour is live on the lab website and speaks with recorded clips (Kokoro `af_heart`, 83 sentences; clips and recording tools are in the website repo, `tools/tour_audio/`). The 3-minute movie is built by GitHub at each push with the same voice (Releases, "Tutorials (latest)").
+- Tutorials: the interactive tour is live on the lab website and speaks with recorded clips (Kokoro `af_heart`, 83 sentences; clips and recording tools are in the website repo, `tools/tour_audio/`). The 3-minute movie is built by GitHub at each push with the same voice (Releases, "Tutorials (latest)") and is linked from the website's tutorials page.
 
 ## Last session (2026-12-22, Claude, cloud session; the owner asked for every project to be moved forward)
 - (auto) Tried tau from a bootstrap over traces, the open point of D004, and a debiased closed form: sign descent on four cases, five noise draws each (`research/tau_estimate.py`). The bootstrap lowered the error reduction by 0.07 to 0.14 points on every case; the debiased form was within noise. The closed form stays (D018). Made without the owner: please review.
