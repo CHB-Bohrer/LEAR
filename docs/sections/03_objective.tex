@@ -30,7 +30,9 @@ random. For a fixed displacement set and noise $e_n\sim N(0,\sigma^2_{n,a})$,
 \why{The original script estimated $\tau$ by adding 500 noise draws and taking
 the spread of the variances. The closed form is the same quantity (a unit test
 checks agreement with 4000 draws to within 8\%), is exact for per-localization
-$\sigma$, and costs nothing.}
+$\sigma$, and costs nothing. A bootstrap over traces, which the original
+comments suggested, measures the sampling spread of the variance instead and
+gave no gain (D018).}
 
 \why{Only near partners are used because the variance of a far displacement is
 dominated by the structure, so its target carries little information about the

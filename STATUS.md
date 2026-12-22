@@ -1,33 +1,33 @@
 # Status
 
 **Project:** LEAR — localization error reduction for multi-loci microscopy, as a Python package with GPU support.
-**Updated:** 2026-12-18
+**Updated:** 2026-12-22
 
 ## Where things stand
-- `lear` package works end to end: loaders (original folders, CSV), nine solvers, per-localization sigma, sigma estimation, simulator, metrics, CLI. 20 tests pass.
-- Default solver `sign` beats the original script on the example (60.8 vs 61.3 nm, contact error 0.024 vs 0.024) in 3.5 s on CPU; `greedy` reproduces the original exactly.
+- `lear` package works end to end: loaders (original folders, CSV), nine solvers, per-localization sigma, sigma estimation, simulator, metrics, CLI. 27 tests pass.
+- Default solver `sign` beats the original script on the example (60.8 vs 61.3 nm, contact error 0.024 vs 0.024); `greedy` reproduces the original exactly. `hybrid` is the candidate default (D014).
 - Per-localization sigma raises the error reduction from 16% to 26% when spot precision varies (spread 0.6).
-- Design document `docs/main.pdf` (12 pages) with 7 validation checks, all PASS; GPU timing not yet run on a GPU.
-- Interactive narrated tutorial prepared for the website (separate PR in CHB-Bohrer.github.io).
+- Design document `docs/main.pdf` with 7 validation checks, all PASS; GPU timing not yet run on a GPU. Decisions D001-D018.
+- Tutorials: the interactive tour is live on the lab website and speaks with recorded clips (Kokoro `af_heart`, 83 sentences; clips and recording tools are in the website repo, `tools/tour_audio/`). The 3-minute movie is built by GitHub at each push with the same voice (Releases, "Tutorials (latest)").
 
-## Last session (2026-12-13/14, Claude, owner away)
-- Built the package, the benchmark of optimizers, the design document and checks, CI workflows, tutorial.
-- Overnight, on request: non-gradient approaches on four data sets (check `new_solvers`, doc section 4.6). Real cells vary in compaction, so added `gebm` (scale-mixture GEB, EM), `gebc` (its correction rescaled to the LEAR target), `hybrid` (0.5 sign + 0.5 gebc: lower error than sign on every data set, contact maps as good) and `greedy` ensembles (`n_runs`). Sign stays default; hybrid is the candidate (D014). Website tour has a new scene.
-- Decisions D003-D014 in `docs/sections/A_decisions.tex` were made without the owner: please review.
+## Last session (2026-12-22, Claude, cloud session; the owner asked for every project to be moved forward)
+- (auto) Tried tau from a bootstrap over traces, the open point of D004, and a debiased closed form: sign descent on four cases, five noise draws each (`research/tau_estimate.py`). The bootstrap lowered the error reduction by 0.07 to 0.14 points on every case; the debiased form was within noise. The closed form stays (D018). Made without the owner: please review.
+- (auto) Tutorial voice: the movie builder used the Microsoft online voice; it now uses Kokoro `af_heart` first (`tools/make_tutorial.py`, tutorials workflow). The website tour had no recorded clips, so visitors heard the browser's built-in voice; clips are now published.
+- (auto) `pyproject.toml`: license field in the form setuptools requires from February 2027. `research/` is marked as outside the documented modules.
 
 ## Next
-- [ask] Review the decisions D003-D014; decide whether `hybrid` becomes the default.
+- [ask] Review the decisions made without the owner (D003-D014, D018); decide whether `hybrid` becomes the default.
 - [ask] Run `python validation/run.py gpu_scaling` on the GPU PC and commit the outputs (fills in GPU timings, now including hybrid).
-- [auto] Build the narrated movie from `tutorials/01_lear_quickstart.yaml` (GitHub workflow does it) and add it to the website tutorial page.
-- [auto] Try a bootstrap over traces for tau (noted in the original comments) and compare.
 - [ask] Test on a real 3-D data set with fitter-reported per-spot precisions.
+- [ask] `pyproject.toml` declares the MIT license but the repository has no LICENSE file: add one?
+- [ask] `legacy/Method_Run_This.py` prints the NIH e-mail address as contact and `README.md` names none: add a current contact to the README (legacy files stay unchanged)?
 
 ## Waiting on the owner
-- Review and merge the two pull requests (LEAR, website).
+- The five questions above. If the tutorial voice should change again: `voice:` in the tutorial YAML, and `--voice` in the website's `tools/tour_audio/make_tour_clips.py`.
 
 ## Paths
 Paths come from `local_paths.yaml`; to relocate Dropbox folders, edit that file and run `python tools/paths.py --check`.
 
 ## Where to look
 - `README.md` — install and use; `docs/main.pdf` — how it works and validation
-- `validation/run.py`, `docmap.yaml` — checks; `THOUGHTS.md` — parked ideas
+- `validation/run.py`, `docmap.yaml` — checks; `THOUGHTS.md` — parked ideas; `research/` — experiments that were not adopted

@@ -14,8 +14,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: pip install pyyaml matplotlib numpy edge-tts
-      - run: python tools/make_tutorial.py --all
+      - run: pip install pyyaml matplotlib numpy kokoro-onnx soundfile edge-tts
+      - uses: actions/cache@v4      # the Kokoro voice model (350 MB), fetched once
+        with:
+          path: tutorials/.cache/kokoro-model
+          key: kokoro-model-v1.0
+      - run: python tools/make_tutorial.py --all --download-voice
       - name: Publish to the tutorials-latest release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

@@ -30,11 +30,13 @@ Mark them `ci: false` in `docmap.yaml`, run them on the GPU machine with
 `python validation/run.py <name>`, and commit `docs/generated/` and `docs/figures/`.
 
 ## Tutorial movies
-`pip install edge-tts` once (free neural voices; needs internet), and have ffmpeg installed.
-Then `python tools/make_tutorial.py tutorials/01_polymer_scaling.yaml` writes
-`tutorials/out/01_polymer_scaling.mp4` plus captions. Without a voice backend it still builds,
-silently. Change the voice with `voice:` in the YAML (list them with `edge-tts --list-voices`),
-or use `backend: kokoro` for a fully local voice (`pip install kokoro soundfile`).
+`pip install kokoro-onnx soundfile` once, and have ffmpeg installed. The voice is Kokoro `af_heart`
+(free, runs on this machine, the same voice as the other tutorials); the first run needs its two
+model files (`--download-voice` fetches them, 350 MB; the places searched are listed at the top
+of `tools/make_tutorial.py`). Then `python tools/make_tutorial.py tutorials/01_lear_quickstart.yaml`
+writes `tutorials/out/01_lear_quickstart.mp4` plus captions. Without Kokoro it falls back to
+edge-tts (Microsoft online voices, `pip install edge-tts`), and without any voice it still builds,
+silently. Change the voice with `voice:` in the YAML (`am_michael`, `bf_emma`, ... for Kokoro).
 GitHub also builds the movies on push: Releases -> "Tutorials (latest)".
 
 ## Fewer permission prompts

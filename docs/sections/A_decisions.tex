@@ -148,3 +148,21 @@ sets and costs about ten times longer; no gain to justify another method.}
 {Adding it as \texttt{gebx}; a fully nonparametric prior (needs far more traces
 than the 1390 in the example for 40 loci).}
 
+\decision{D018}{2026-12-22}{$\tau$ from a bootstrap over traces: tried, not adopted}
+{The closed form of D004 stays. Two alternatives were compared with sign descent
+on the four benchmark cases, five noise draws each
+(\texttt{research/tau\_estimate.py}): the trace-to-trace sampling variance of the
+target, which is what a bootstrap over traces measures (its closed form matched
+an actual bootstrap to within 8\% on every pair of one locus), and a debiased
+version of the present form that removes the target's own error from
+$(d-\bar d)^2$.}
+{The original comments suggested a bootstrap (open since D004). It lowered the
+error reduction by 0.07 to 0.14 percentage points on every case (paired standard
+errors 0.03 to 0.08) and moved the contact-map error by at most 0.0013. The
+debiased form stayed within its noise of the present one. The bootstrap also
+answers a different question: it includes the spread of the structure between
+traces, but the same traces enter both sides of the objective, so only the
+target's own error makes the target uncertain. Made without the owner (cloud
+session): please review.}
+{$\tau$ from a bootstrap, as an option or as the default; the debiased closed
+form.}

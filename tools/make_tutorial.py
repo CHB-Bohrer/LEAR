@@ -14,11 +14,17 @@ Cost: an assistant only ever edits the scene text. Slides, voice and video are
 made on this machine (or by GitHub), and every scene is cached by content, so
 changing one scene re-renders one scene.
 
-Voice (first that works): edge-tts (free neural voices, needs internet) ->
-kokoro (local neural voice) -> silent placeholder. Set in the YAML:
-  voice: en-US-AndrewMultilingualNeural
+Voice (first that works): Kokoro `af_heart` (free, runs on this machine, no text
+leaves it; the same voice as the other tutorials) -> edge-tts (Microsoft online
+voices, which the owner found too synthetic) -> silent placeholder.
+Kokoro needs `pip install kokoro-onnx soundfile` and two model files
+(kokoro-v1.0.onnx, voices-v1.0.bin). They are looked for in $KOKORO_MODEL_DIR, in
+`kokoro_dir` of local_paths.yaml, in ~/kokoro_tmp/model and in tutorials/.cache;
+`--download-voice` fetches them once (350 MB, checksums verified) into the cache.
+Another voice, in the YAML:  `voice: am_michael`  (Kokoro)  or
+`voice: en-US-AndrewMultilingualNeural`  (edge-tts).
 """
-import argparse, asyncio, hashlib, json, os, pathlib, subprocess, sys, textwrap
+import argparse, asyncio, hashlib, json, os, pathlib, subprocess, sys, textwrap, urllib.request
 import yaml
 import matplotlib
 matplotlib.use("Agg")
@@ -83,11 +89,58 @@ def tts_edge(text, voice, dst):
     asyncio.run(edge_tts.Communicate(text, voice).save(str(dst)))
 
 
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+KOKORO_FILES = {"kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+                "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
+DOWNLOAD_VOICE = False
+_kokoro = None
+
+
+def kokoro_model_dir():
+    """The folder holding the two Kokoro model files, or None."""
+    places = [os.environ.get("KOKORO_MODEL_DIR")]
+    if (ROOT / "local_paths.yaml").exists():   # per-computer locations; absent on a fresh clone and on GitHub
+        try:
+            sys.path.insert(0, str(ROOT / "tools"))
+            import paths
+            k = paths.load().get("kokoro_dir")
+            places += [pathlib.Path(k) / "model", k] if k else []
+        except (Exception, SystemExit):         # paths.load() exits when the file is incomplete: not a reason to stop here
+            pass
+    places += [pathlib.Path.home() / "kokoro_tmp" / "model", CACHE / "kokoro-model"]
+    for p in places:
+        if p and all((pathlib.Path(p) / f).exists() for f in KOKORO_FILES):
+            return pathlib.Path(p)
+    if not DOWNLOAD_VOICE:
+        return None
+    dst = CACHE / "kokoro-model"
+    dst.mkdir(parents=True, exist_ok=True)
+    for name, sha in KOKORO_FILES.items():
+        tmp = dst / ("tmp-" + name)
+        print(f"  downloading {name} ...", flush=True)
+        urllib.request.urlretrieve(KOKORO_URL + name, tmp)
+        h = hashlib.sha256()
+        with open(tmp, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        if h.hexdigest() != sha:
+            tmp.unlink()
+            raise RuntimeError(f"{name}: checksum does not match; not used")
+        finish(tmp, dst / name)
+    return dst
+
+
 def tts_kokoro(text, voice, dst):
-    import numpy as np, soundfile as sf
-    from kokoro import KPipeline
-    audio = np.concatenate([a for _, _, a in KPipeline(lang_code="a")(text, voice=voice)])
-    sf.write(str(dst), audio, 24000)
+    global _kokoro
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+    if _kokoro is None:
+        d = kokoro_model_dir()
+        if d is None:
+            raise FileNotFoundError("Kokoro model files not found (see the top of this file, or pass --download-voice)")
+        _kokoro = Kokoro(str(d / "kokoro-v1.0.onnx"), str(d / "voices-v1.0.bin"))
+    audio, sr = _kokoro.create(text, voice=voice, speed=1.0, lang="en-us")
+    sf.write(str(dst), audio, sr, subtype="FLOAT")   # float: a few peaks exceed full scale; the limiter below handles them
 
 
 def tts_silent(text, voice, dst):
@@ -95,14 +148,18 @@ def tts_silent(text, voice, dst):
     sh("ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", secs, dst)
 
 
-BACKENDS = {"edge": (tts_edge, ".mp3", "en-US-AndrewMultilingualNeural"),
-            "kokoro": (tts_kokoro, ".wav", "am_michael"),
+BACKENDS = {"kokoro": (tts_kokoro, ".wav", "af_heart"),
+            "edge": (tts_edge, ".mp3", "en-US-AndrewMultilingualNeural"),
             "silent": (tts_silent, ".wav", "none")}
 
 
 def speak(text, cfg, stem):
     """Return (audio path, backend used). Cached per backend, text and voice."""
-    order = [cfg["backend"]] if cfg.get("backend") else ["edge", "kokoro", "silent"]
+    order = ["kokoro", "edge", "silent"]
+    if cfg.get("backend"):
+        order = [cfg["backend"]]
+    elif cfg.get("voice") and "Neural" in cfg["voice"]:      # a Microsoft voice name: start with edge-tts
+        order = ["edge", "kokoro", "silent"]
     for name in order:
         fn, ext, default_voice = BACKENDS[name]
         voice = cfg.get("voice") if name == order[0] and cfg.get("voice") else default_voice
@@ -162,7 +219,8 @@ def build(path):
                "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", FPS, tmp)
             finish(tmp, vid)
             tmpw = wav.with_name("tmp-" + wav.name)
-            sh("ffmpeg", "-y", "-i", raw, "-af", "apad", "-t", dur, "-ar", 44100, "-ac", 1, tmpw)
+            sh("ffmpeg", "-y", "-i", raw, "-af", "alimiter=limit=0.89:attack=3:release=50:level=disabled,apad",
+               "-t", dur, "-ar", 44100, "-ac", 1, tmpw)
             finish(tmpw, wav)
         vids.append(vid); wavs.append(wav)
         live |= {raw.name, vid.name, wav.name, f"{name}-{i:02d}-{k}.png"}
@@ -183,7 +241,7 @@ def build(path):
     for old in CACHE.glob(f"{name}-[0-9][0-9]-*"):  # drop superseded scene files
         if old.name not in live:
             old.unlink()
-    note = "  ** SILENT placeholder: install edge-tts for a real voice **" if "silent" in used else ""
+    note = "  ** SILENT placeholder: no voice backend worked (see the top of tools/make_tutorial.py) **" if "silent" in used else ""
     print(f"{name}.mp4  {t:.0f}s, {len(scenes)} scenes, {rebuilt} re-rendered, voice: {'/'.join(sorted(used))}{note}")
 
 
@@ -191,7 +249,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--download-voice", action="store_true",
+                    help="fetch the Kokoro model files (350 MB, checksums verified) if they are not on this machine")
     a = ap.parse_args()
+    global DOWNLOAD_VOICE
+    DOWNLOAD_VOICE = a.download_voice
     files = sorted((ROOT / "tutorials").glob("*.yaml")) if a.all else [pathlib.Path(f).resolve() for f in a.files]
     if not files:
         sys.exit("No tutorial files given.")

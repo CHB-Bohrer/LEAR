@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,7 +9,7 @@ description = "LEAR: reduce the localization error of multi-loci (chromatin trac
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "Christopher H. Bohrer" }]
-license = { text = "MIT" }
+license = "MIT"
 dependencies = ["numpy>=1.22", "pandas>=1.4", "matplotlib>=3.5"]
 
 [project.optional-dependencies]
